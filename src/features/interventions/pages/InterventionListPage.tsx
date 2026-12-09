@@ -4,6 +4,7 @@ import { useArtisans } from '../../../shared/api/artisans'
 import { EmptyState } from '../../../shared/ui/EmptyState'
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage'
 import { Loading } from '../../../shared/ui/Loading'
+import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useInterventions } from '../api'
 import { InterventionFilters } from '../components/InterventionFilters'
 import { InterventionTable } from '../components/InterventionTable'
@@ -26,9 +27,7 @@ export function InterventionListPage() {
   return (
     <>
       <title>Interventions · PosePilot</title>
-      <header className="page-header">
-        <h1>Interventions</h1>
-      </header>
+      <PageHeader title="Interventions" />
       <InterventionFilters
         params={params}
         artisans={artisans.data ?? []}

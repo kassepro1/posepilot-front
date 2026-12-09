@@ -1,3 +1,5 @@
+import Button from '@mui/material/Button'
+import Stack from '@mui/material/Stack'
 import type { InterventionStatus } from '../../../shared/api/types'
 import { ACTION_LABELS } from '../../../shared/ui/labels'
 
@@ -11,7 +13,7 @@ interface Props {
 }
 
 /**
- * Une action par transition autorisée. La première est l'action dominante.
+ * Une action par transition autorisée. La première est l'action dominante (`contained`).
  * `SCHEDULED` ouvre le formulaire de planification au lieu d'appeler E3 ;
  * une fois le formulaire ouvert, c'est lui qui porte l'action dominante.
  */
@@ -19,20 +21,19 @@ export function StatusActions({ transitions, busy, scheduleOpen, onTransition, o
   const visible = scheduleOpen ? transitions.filter((t) => t !== 'SCHEDULED') : transitions
   if (visible.length === 0) return null
   return (
-    <div className="actions" role="group" aria-label="Actions sur l’intervention">
+    <Stack direction="row" role="group" aria-label="Actions sur l’intervention" sx={{ flexWrap: 'wrap', gap: 1 }}>
       {visible.map((to, index) => (
-        <button
+        <Button
           key={to}
-          type="button"
-          className={index === 0 && !scheduleOpen ? 'btn btn-primary' : 'btn'}
+          variant={index === 0 && !scheduleOpen ? 'contained' : 'outlined'}
           disabled={busy}
           aria-controls={to === 'SCHEDULED' ? 'schedule-form' : undefined}
           aria-expanded={to === 'SCHEDULED' ? false : undefined}
           onClick={() => { if (to === 'SCHEDULED') onOpenSchedule(); else onTransition(to) }}
         >
           {ACTION_LABELS[to]}
-        </button>
+        </Button>
       ))}
-    </div>
+    </Stack>
   )
 }

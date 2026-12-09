@@ -1,8 +1,12 @@
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
 import { useMemo, useState, type SubmitEvent } from 'react'
 import { ApiError } from '../../../shared/api/ApiError'
 import { SLOTS, type Slot } from '../../../shared/api/types'
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage'
-import { Field } from '../../../shared/ui/Field'
 import { capitalize, formatTime } from '../../../shared/ui/format'
 import { SLOT_LABELS } from '../../../shared/ui/labels'
 import {
@@ -93,74 +97,75 @@ export function ScheduleForm({ interventionId, version, onClose }: Props) {
   const artisanPlaceholder =
     !scheduledDate || !slot ? 'Choisissez d’abord une date et un créneau' : available.isPending ? 'Recherche des artisans…' : 'Choisir un artisan'
 
+  const fieldProps = (field: keyof ScheduleInput) => ({ id: FIELD_IDS[field], error: Boolean(fieldError(field)), helperText: fieldError(field) })
+
   return (
-    <section id="schedule-form" aria-labelledby="schedule-title" className="section schedule">
-      <h2 id="schedule-title">Planifier l’intervention</h2>
-      <form onSubmit={submit} className="form" noValidate>
+    <Box component="section" id="schedule-form" aria-labelledby="schedule-title" sx={{ mb: 3, pb: 3, borderBottom: 1, borderColor: 'divider' }}>
+      <Typography variant="h2" id="schedule-title">Planifier l’intervention</Typography>
+      <Box
+        component="form"
+        onSubmit={submit}
+        noValidate
+        sx={{ display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 220px))' }, '& > :not(.MuiTextField-root)': { gridColumn: '1 / -1' } }}
+      >
         {isStaleVersion(schedule.error) ? (
           <StaleVersionNotice onReload={() => { schedule.reset(); void reload() }} />
         ) : (
           schedule.isError && <ErrorMessage error={schedule.error} />
         )}
         {holdError !== null && <ErrorMessage error={holdError} />}
-        <Field id={FIELD_IDS.scheduledDate} label="Date d’intervention" error={fieldError('scheduledDate')}>
-          {(control) => (
-            <input
-              {...control}
-              type="date"
-              required
-              autoFocus
-              min={today}
-              max={oneYearAfter(today)}
-              value={scheduledDate}
-              onChange={(e) => { update({ scheduledDate: e.target.value, artisanId: '' }) }}
-            />
-          )}
-        </Field>
-        <Field id={FIELD_IDS.slot} label="Créneau" error={fieldError('slot')}>
-          {(control) => (
-            <select {...control} required value={slot} onChange={(e) => { update({ slot: e.target.value as Slot | '', artisanId: '' }) }}>
-              <option value="">Choisir un créneau</option>
-              {SLOTS.map((value) => (
-                <option key={value} value={value}>
-                  {capitalize(SLOT_LABELS[value])}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field id={FIELD_IDS.artisanId} label="Artisan disponible" error={fieldError('artisanId')}>
-          {(control) => (
-            <select
-              {...control}
-              required
-              disabled={!available.isSuccess || available.data.length === 0}
-              value={artisanId}
-              onChange={(e) => { update({ artisanId: e.target.value }) }}
-            >
-              <option value="">{artisanPlaceholder}</option>
-              {available.data?.map((artisan) => (
-                <option key={artisan.id} value={artisan.id}>
-                  {artisan.name}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        <TextField
+          {...fieldProps('scheduledDate')}
+          label="Date d’intervention"
+          type="date"
+          autoFocus
+          value={scheduledDate}
+          onChange={(e) => { update({ scheduledDate: e.target.value, artisanId: '' }) }}
+          slotProps={{ htmlInput: { required: true, min: today, max: oneYearAfter(today) } }}
+        />
+        <TextField
+          {...fieldProps('slot')}
+          select
+          label="Créneau"
+          value={slot}
+          onChange={(e) => { update({ slot: e.target.value as Slot | '', artisanId: '' }) }}
+          slotProps={{ htmlInput: { required: true } }}
+        >
+          <option value="">Choisir un créneau</option>
+          {SLOTS.map((value) => (
+            <option key={value} value={value}>
+              {capitalize(SLOT_LABELS[value])}
+            </option>
+          ))}
+        </TextField>
+        <TextField
+          {...fieldProps('artisanId')}
+          select
+          label="Artisan disponible"
+          disabled={!available.isSuccess || available.data.length === 0}
+          value={artisanId}
+          onChange={(e) => { update({ artisanId: e.target.value }) }}
+          slotProps={{ htmlInput: { required: true } }}
+        >
+          <option value="">{artisanPlaceholder}</option>
+          {available.data?.map((artisan) => (
+            <option key={artisan.id} value={artisan.id}>
+              {artisan.name}
+            </option>
+          ))}
+        </TextField>
         {available.isError && <ErrorMessage error={available.error} />}
         {available.isSuccess && available.data.length === 0 && (
-          <p className="quiet">Aucun artisan disponible sur ce créneau pour ce métier.</p>
+          <Typography color="text.secondary">Aucun artisan disponible sur ce créneau pour ce métier.</Typography>
         )}
-        {hold && <p className="quiet">Créneau réservé pour vous jusqu’à {formatTime(hold.expiresAt)}.</p>}
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+        {hold && <Typography color="text.secondary">Créneau réservé pour vous jusqu’à {formatTime(hold.expiresAt)}.</Typography>}
+        <Stack direction="row" spacing={1}>
+          <Button type="submit" variant="contained" disabled={busy}>
             {schedule.isPending ? 'Planification…' : 'Confirmer la planification'}
-          </button>
-          <button type="button" className="btn btn-link" onClick={onClose}>
-            Fermer
-          </button>
-        </div>
-      </form>
-    </section>
+          </Button>
+          <Button onClick={onClose}>Fermer</Button>
+        </Stack>
+      </Box>
+    </Box>
   )
 }

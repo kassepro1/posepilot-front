@@ -56,7 +56,9 @@ elif [[ -f $OTHER_CONTRACT ]]; then
   cmp -s "$CONTRACT" "$OTHER_CONTRACT" \
     || err "le contrat diffère entre $CONTRACT et $OTHER_CONTRACT (diff des deux fichiers)."
 else
-  echo "note : $OTHER_CONTRACT absent, comparaison du contrat ignorée."
+  # En CI (variable CI posée par GitHub Actions), l'autre dépôt est extrait : son absence est un défaut.
+  [[ -n ${CI:-} ]] && err "$OTHER_CONTRACT absent en CI : extraire l'autre dépôt à côté." \
+    || echo "note : $OTHER_CONTRACT absent, comparaison du contrat ignorée."
 fi
 for plan in specs/*/plan.md; do
   grep -q -- '<!-- CONTRAT:' "$plan" \

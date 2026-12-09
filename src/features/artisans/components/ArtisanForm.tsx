@@ -1,8 +1,12 @@
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
 import { useState, type SubmitEvent } from 'react'
 import { ApiError } from '../../../shared/api/ApiError'
 import { TRADES } from '../../../shared/api/types'
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage'
-import { Field } from '../../../shared/ui/Field'
 import { TRADE_LABELS } from '../../../shared/ui/labels'
 import { useCreateArtisan } from '../api'
 import type { NewArtisan } from '../types'
@@ -22,6 +26,7 @@ export function ArtisanForm() {
     setForm((current) => ({ ...current, [field]: event.target.value }))
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
+  const errorProps = (field: keyof NewArtisan) => ({ id: FIELD_IDS[field], error: Boolean(fieldError(field)), helperText: fieldError(field) })
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -37,47 +42,41 @@ export function ArtisanForm() {
   }
 
   return (
-    <section aria-labelledby="new-artisan-title" className="section">
-      <h2 id="new-artisan-title">Nouvel artisan</h2>
-      <form onSubmit={submit} className="form form-inline" noValidate>
+    <Box component="section" aria-labelledby="new-artisan-title">
+      <Typography variant="h2" id="new-artisan-title">Nouvel artisan</Typography>
+      <Stack component="form" onSubmit={submit} noValidate spacing={2}>
         {create.isError && <ErrorMessage error={create.error} />}
-        <Field id={FIELD_IDS.name} label="Nom" error={fieldError('name')}>
-          {(control) => (
-            <input {...control} type="text" required autoComplete="organization" value={form.name} onChange={set('name')} />
-          )}
-        </Field>
-        <Field id={FIELD_IDS.trade} label="Métier" error={fieldError('trade')}>
-          {(control) => (
-            <select {...control} required value={form.trade} onChange={set('trade')}>
-              <option value="">Choisir un métier</option>
-              {TRADES.map((trade) => (
-                <option key={trade} value={trade}>
-                  {TRADE_LABELS[trade]}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field id={FIELD_IDS.phone} label="Téléphone" error={fieldError('phone')}>
-          {(control) => (
-            <input
-              {...control}
-              type="tel"
-              required
-              autoComplete="tel"
-              inputMode="tel"
-              pattern="0[1-9][0-9]{8}"
-              value={form.phone}
-              onChange={set('phone')}
-            />
-          )}
-        </Field>
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={create.isPending}>
+        <TextField
+          {...errorProps('name')}
+          label="Nom"
+          autoComplete="organization"
+          value={form.name}
+          onChange={set('name')}
+          slotProps={{ htmlInput: { required: true } }}
+        />
+        <TextField {...errorProps('trade')} select label="Métier" value={form.trade} onChange={set('trade')} slotProps={{ htmlInput: { required: true } }}>
+          <option value="">Choisir un métier</option>
+          {TRADES.map((trade) => (
+            <option key={trade} value={trade}>
+              {TRADE_LABELS[trade]}
+            </option>
+          ))}
+        </TextField>
+        <TextField
+          {...errorProps('phone')}
+          label="Téléphone"
+          type="tel"
+          autoComplete="tel"
+          value={form.phone}
+          onChange={set('phone')}
+          slotProps={{ htmlInput: { required: true, inputMode: 'tel', pattern: '0[1-9][0-9]{8}' } }}
+        />
+        <div>
+          <Button type="submit" variant="contained" disabled={create.isPending}>
             {create.isPending ? 'Ajout…' : 'Ajouter l’artisan'}
-          </button>
+          </Button>
         </div>
-      </form>
-    </section>
+      </Stack>
+    </Box>
   )
 }

@@ -1,45 +1,56 @@
-import { Link } from 'react-router'
+import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
+import Table from '@mui/material/Table'
+import TableBody from '@mui/material/TableBody'
+import TableCell from '@mui/material/TableCell'
+import TableContainer from '@mui/material/TableContainer'
+import TableHead from '@mui/material/TableHead'
+import TableRow from '@mui/material/TableRow'
+import { Link as RouterLink } from 'react-router'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { formatSchedule } from '../../../shared/ui/format'
 import { TRADE_LABELS } from '../../../shared/ui/labels'
 import type { InterventionSummary } from '../types'
 
-/** La ligne entière mène au détail (le lien de la référence couvre la ligne) ; aucune action par ligne. */
+/** Le lien de la référence couvre toute la ligne : un seul arrêt clavier par ligne. */
+const rowLink = { fontWeight: 500, textDecoration: 'none', '&::after': { content: '""', position: 'absolute', inset: 0 } }
+
+/** La ligne entière mène au détail ; aucune action par ligne. */
 export function InterventionTable({ interventions }: { interventions: InterventionSummary[] }) {
   return (
-    <div className="table-scroll">
-      <table className="table table-linked">
-        <thead>
-          <tr>
-            <th scope="col">Référence</th>
-            <th scope="col">Client</th>
-            <th scope="col">Métier</th>
-            <th scope="col">Statut</th>
-            <th scope="col">Rendez-vous</th>
-            <th scope="col">Artisan</th>
-          </tr>
-        </thead>
-        <tbody>
+    <TableContainer>
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            <TableCell>Référence</TableCell>
+            <TableCell>Client</TableCell>
+            <TableCell>Métier</TableCell>
+            <TableCell>Statut</TableCell>
+            <TableCell>Rendez-vous</TableCell>
+            <TableCell>Artisan</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
           {interventions.map((intervention) => (
-            <tr key={intervention.id}>
-              <td className="num">
-                <Link to={`/interventions/${String(intervention.id)}`} className="row-link">
+            <TableRow key={intervention.id} hover sx={{ position: 'relative' }}>
+              <TableCell className="num">
+                <Link component={RouterLink} to={`/interventions/${String(intervention.id)}`} sx={rowLink}>
                   {intervention.reference}
                 </Link>
-              </td>
-              <td>{intervention.customerName}</td>
-              <td>{TRADE_LABELS[intervention.trade]}</td>
-              <td>
+              </TableCell>
+              <TableCell>{intervention.customerName}</TableCell>
+              <TableCell>{TRADE_LABELS[intervention.trade]}</TableCell>
+              <TableCell>
                 <StatusBadge status={intervention.status} />
-              </td>
-              <td className="num">{intervention.scheduledDate && intervention.slot ? formatSchedule(intervention.scheduledDate, intervention.slot) : <Absent />}</td>
-              <td>{intervention.artisan?.name ?? <Absent />}</td>
-            </tr>
+              </TableCell>
+              <TableCell className="num">{intervention.scheduledDate && intervention.slot ? formatSchedule(intervention.scheduledDate, intervention.slot) : <Absent />}</TableCell>
+              <TableCell>{intervention.artisan?.name ?? <Absent />}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </TableContainer>
   )
 }
 
-const Absent = () => <span className="absent">—</span>
+const Absent = () => <Box component="span" sx={{ color: 'text.disabled' }}>—</Box>

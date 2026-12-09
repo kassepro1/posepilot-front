@@ -128,7 +128,7 @@ describe('Artisans', () => {
     const name = screen.getByLabelText('Nom')
     expect(name).toHaveAccessibleDescription('Le nom fait de 2 à 100 caractères.')
     expect(name).toHaveAttribute('aria-invalid', 'true')
-    expect(name).toHaveAttribute('aria-describedby', 'artisan-name-error')
+    expect(name).toHaveAttribute('aria-describedby', 'artisan-name-helper-text')
     expect(name).toHaveFocus()
     expect(screen.getByLabelText('Métier')).toHaveAccessibleDescription('Le métier est obligatoire.')
     expect(screen.getByLabelText('Téléphone')).toHaveAccessibleDescription('Le téléphone doit comporter 10 chiffres, sans espace.')
@@ -157,7 +157,7 @@ describe('Artisans', () => {
 
   it('AC-22 — création en cours : bouton désactivé, ni double-clic ni Entrée ne renvoient', async () => {
     const api = mockApi({ [LIST]: [], [CREATE]: () => new Promise<Response>(() => undefined) })
-    const { user } = renderAt('/artisans')
+    const { user } = renderAt('/artisans', { clickThroughDisabled: true })
     await screen.findByText(/^Aucun artisan enregistré/)
 
     await user.type(screen.getByLabelText('Nom'), 'Atelier Martin')

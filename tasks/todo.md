@@ -4,6 +4,13 @@ Vue d'ensemble du dépôt. Le détail et les preuves d'une spec sont dans son `t
 
 ## En cours
 
+- [ ] **Spec 003 — Passage à Material UI et CSP à nonce** (`specs/003-material-ui/`)
+  - [x] Spec (AC-30 à AC-33), plan, tâches, suivi ; MUI 9.6.0 + Emotion installés (2026-12-09)
+  - [x] Thème unique `src/app/theme.ts`, `theme.css` et `Field.tsx` supprimés ; écrans en MUI
+  - [x] CSP `style-src 'self' 'nonce-$request_id'` + `sub_filter`, cache Emotion à nonce ; prouvé par `curl` et navigateur
+  - [x] Tout vert : 85 tests, lint, typecheck, build, audit, harnais, image Docker (T07)
+  - [ ] Revue visuelle contre le vrai back (T09) ; bundle 197,5 kB gzip (+80 kB) à surveiller
+
 - [ ] **Spec 002 — Rendez-vous par demi-journée et concurrence** (`specs/002-rendez-vous-concurrence/`)
   - [x] Spec (AC-15 à AC-29), plan, tâches, suivi rédigés ; contrat version 2 recopié dans `docs/contrat-api.md` (2026-12-09)
   - [x] `AGENTS.md` : §3 bis conventions de code, §4 ter réservations et concurrence, §4 quater validations

@@ -1,34 +1,40 @@
+import Chip from '@mui/material/Chip'
+import Table from '@mui/material/Table'
+import TableBody from '@mui/material/TableBody'
+import TableCell from '@mui/material/TableCell'
+import TableContainer from '@mui/material/TableContainer'
+import TableHead from '@mui/material/TableHead'
+import TableRow from '@mui/material/TableRow'
 import type { Artisan } from '../../../shared/api/types'
+import { BADGE_TONES } from '../../../shared/ui/badgeTones'
 import { formatPhone } from '../../../shared/ui/format'
 import { TRADE_LABELS } from '../../../shared/ui/labels'
 
 export function ArtisanTable({ artisans }: { artisans: Artisan[] }) {
   return (
-    <div className="table-scroll">
-      <table className="table">
-        <thead>
-          <tr>
-            <th scope="col">Nom</th>
-            <th scope="col">Métier</th>
-            <th scope="col">Téléphone</th>
-            <th scope="col">État</th>
-          </tr>
-        </thead>
-        <tbody>
+    <TableContainer>
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            <TableCell>Nom</TableCell>
+            <TableCell>Métier</TableCell>
+            <TableCell>Téléphone</TableCell>
+            <TableCell>État</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
           {artisans.map((artisan) => (
-            <tr key={artisan.id}>
-              <td>{artisan.name}</td>
-              <td>{TRADE_LABELS[artisan.trade]}</td>
-              <td className="num">{formatPhone(artisan.phone)}</td>
-              <td>
-                <span className="badge" data-active={artisan.active}>
-                  {artisan.active ? 'Actif' : 'Inactif'}
-                </span>
-              </td>
-            </tr>
+            <TableRow key={artisan.id}>
+              <TableCell>{artisan.name}</TableCell>
+              <TableCell>{TRADE_LABELS[artisan.trade]}</TableCell>
+              <TableCell className="num">{formatPhone(artisan.phone)}</TableCell>
+              <TableCell>
+                <Chip label={artisan.active ? 'Actif' : 'Inactif'} {...BADGE_TONES[artisan.active ? 'planned' : 'off']} />
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </TableContainer>
   )
 }

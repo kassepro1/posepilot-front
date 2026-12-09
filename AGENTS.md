@@ -25,8 +25,8 @@ français (code et identifiants en anglais, interface en français).
 
 ## 3. Architecture et conventions
 
-React 19, Vite 8, TypeScript strict, React Router 8, TanStack Query 5, CSS simple avec
-variables. Détail dans le plan de la spec en cours.
+React 19, Vite 8, TypeScript strict, React Router 8, TanStack Query 5, Material UI 9
+(`@mui/material`, Emotion). Détail dans le plan de la spec en cours.
 
 - Organisation par feature : `src/app` (router, providers, layout, thème),
   `src/shared/{api,ui}`, `src/features/{interventions,artisans}/{api.ts,types.ts,pages,components}`.
@@ -38,8 +38,11 @@ variables. Détail dans le plan de la spec en cours.
   devient une `ApiError` qui porte le `ProblemDetail`.
 - Une feature n'importe pas dans une autre (sauf des types). Ce qui sert deux fois monte
   dans `shared` ; pas avant (DRY sans abstraction prématurée).
-- Pas de bibliothèque de composants, pas de `any`, pas de dépendance ajoutée pour ce que
-  la plateforme fait déjà (`<input type="date">`, `URLSearchParams`).
+- **Material UI est la seule bibliothèque de composants** ([spec 003](specs/003-material-ui/spec.md)) :
+  pas de seconde bibliothèque d'interface, pas de fichier `.css` applicatif (styles par `sx`
+  et le thème). Listes déroulantes en `TextField select` natif (`<select>`). Pas de `any`,
+  pas de dépendance ajoutée pour ce que la plateforme fait déjà (`<input type="date">`,
+  `URLSearchParams`).
 - Tests : Vitest et Testing Library, `fetch` simulé (pas de MSW).
 
 **Contrat API** : la référence est `../posepilot-api/docs/contrat-api.md`. Sa copie
@@ -61,10 +64,11 @@ Chaque règle dit ce qui la vérifie. `AC-xx` : [spec 002](specs/002-rendez-vous
 
 ## 4. Règles d'interface
 
-Thème violet et blanc, sobre : un outil de travail. Tokens et détail dans le plan (§4).
+Thème violet et blanc, sobre : un outil de travail. Détail dans le [plan 003](specs/003-material-ui/plan.md) (§2).
 
-- Couleurs : uniquement les variables de `src/app/theme.css`. Aucune couleur en dur,
-  aucun dégradé. L'orange ne sert qu'au badge « À planifier ».
+- Couleurs : uniquement dans [src/app/theme.ts](src/app/theme.ts) (`createTheme`) ; les
+  composants les désignent par le thème (`primary.main`, `text.secondary`, `divider`). Aucune
+  couleur en dur ailleurs (test AC-32), aucun dégradé. L'orange ne sert qu'au badge « À planifier ».
 - Pas de cartes partout : structurer par la typographie, l'espacement et des filets.
 - Rayon de 8px au plus ; ombres quasi absentes.
 - Une seule action dominante par écran ; pas de boutons multiples sur une ligne de table.
@@ -88,6 +92,7 @@ Chaque règle dit qui la vérifie. Une règle sans vérification ne compte pas.
 | Seules des variables `VITE_*` peuvent être lues côté client, et elles sont **publiques** (recopiées dans le bundle) : jamais de secret dedans. Aucune n'est utilisée aujourd'hui | revue ; Vite n'expose rien d'autre |
 | Un message d'erreur affiché vient de `ProblemDetail.detail` ou d'un message générique, jamais d'une trace | `ErrorMessage` et `client.test.ts` (AC-13) |
 | nginx : CSP stricte tout en `'self'` (fonte auto-hébergée via `@fontsource`), `nosniff`, `Referrer-Policy`, `X-Frame-Options DENY` + `frame-ancestors 'none'`, `Permissions-Policy`, `server_tokens off`, processus non-root | [nginx.conf](nginx.conf), [Dockerfile](Dockerfile) (`USER nginx`), contrôle `curl -I` noté dans le suivi |
+| Styles d'Emotion (MUI) : `style-src 'self' 'nonce-$request_id'`, nonce tiré par nginx à chaque requête et écrit par `sub_filter` dans `<meta property="csp-nonce">`, lu par le cache Emotion. **Jamais** de mot-clé `unsafe-*` | `csp.test.ts` (AC-31), `emotionCache.test.tsx` (AC-30), contrôle `curl` dans le [suivi 003](specs/003-material-ui/tracking.md) |
 | Aucune dépendance avec une faille connue de gravité haute | `npm audit --audit-level=high` en CI |
 
 ## 4 ter. Réservations et concurrence
@@ -119,7 +124,7 @@ ce qui la vérifie ; les `AC-xx` sont ceux de la [spec 002](specs/002-rendez-vou
 
 | Règle | Vérifiée par |
 |---|---|
-| Message local **sous le champ**, avec `aria-invalid` et `aria-describedby` (`shared/ui/Field`) ; aucune requête tant que le formulaire est invalide | AC-25, AC-26, AC-27 |
+| Message local **sous le champ** (`TextField` `error` + `helperText`, donc `aria-invalid` et `aria-describedby`) ; aucune requête tant que le formulaire est invalide | AC-25, AC-26, AC-27, AC-33 |
 | Les erreurs du serveur (`errors[]`, `DATE_IN_PAST`, `DATE_TOO_FAR`) s'affichent aussi sous le champ | AC-28 |
 | Les règles locales sont des fonctions pures dans le `validation.ts` de la feature | `validation.test.ts` (AC-26, AC-27) |
 | Les paramètres d'URL (`q`, `dateFrom`, `dateTo` compris) passent par la liste blanche | `listParams.test.ts` (AC-23, AC-24) |
@@ -143,11 +148,12 @@ Déroulé détaillé : [.claude/skills/spec-to-feature/SKILL.md](.claude/skills/
 6. **Le harnais avant l'avancement** : une erreur trouvée se corrige et se protège par un
    test ou une garde avant de passer à la suite.
 
-Spec en cours : [spec 002](specs/002-rendez-vous-concurrence/spec.md) ·
-[plan](specs/002-rendez-vous-concurrence/plan.md) ·
-[tâches](specs/002-rendez-vous-concurrence/tasks.md) ·
-[suivi](specs/002-rendez-vous-concurrence/tracking.md). Spec livrée :
-[001](specs/001-ecrans-pilotage/spec.md) ([plan](specs/001-ecrans-pilotage/plan.md) : architecture et design).
+Spec en cours : [spec 003](specs/003-material-ui/spec.md) ·
+[plan](specs/003-material-ui/plan.md) ·
+[tâches](specs/003-material-ui/tasks.md) ·
+[suivi](specs/003-material-ui/tracking.md). Specs livrées :
+[001](specs/001-ecrans-pilotage/spec.md) ([plan](specs/001-ecrans-pilotage/plan.md) : architecture),
+[002](specs/002-rendez-vous-concurrence/spec.md) ([suivi](specs/002-rendez-vous-concurrence/tracking.md)).
 Vue d'ensemble : [tasks/todo.md](tasks/todo.md).
 
 ## 6. Définition du « fini »

@@ -1,6 +1,8 @@
+import Box from '@mui/material/Box'
 import { EmptyState } from '../../../shared/ui/EmptyState'
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage'
 import { Loading } from '../../../shared/ui/Loading'
+import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useArtisans } from '../api'
 import { ArtisanForm } from '../components/ArtisanForm'
 import { ArtisanTable } from '../components/ArtisanTable'
@@ -10,10 +12,8 @@ export function ArtisansPage() {
   return (
     <>
       <title>Artisans · PosePilot</title>
-      <header className="page-header">
-        <h1>Artisans</h1>
-      </header>
-      <div className="split">
+      <PageHeader title="Artisans" />
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 300px' }, gap: { xs: 4, md: 6 }, alignItems: 'start' }}>
         <section aria-label="Liste des artisans">
           {artisans.isPending ? (
             <Loading>Chargement des artisans…</Loading>
@@ -26,7 +26,7 @@ export function ArtisansPage() {
           )}
         </section>
         <ArtisanForm />
-      </div>
+      </Box>
     </>
   )
 }

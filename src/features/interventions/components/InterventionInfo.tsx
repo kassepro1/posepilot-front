@@ -1,10 +1,21 @@
+import Box from '@mui/material/Box'
 import { formatDateTime, formatSchedule } from '../../../shared/ui/format'
 import { TRADE_LABELS } from '../../../shared/ui/labels'
 import type { InterventionDetail } from '../types'
 
+const dl = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+  gap: '20px 32px',
+  m: 0,
+  mt: 1,
+  '& dt': { fontSize: '0.8125rem', color: 'text.secondary', mb: 0.25 },
+  '& dd': { m: 0 },
+}
+
 export function InterventionInfo({ intervention }: { intervention: InterventionDetail }) {
   return (
-    <dl className="info">
+    <Box component="dl" sx={dl}>
       <div>
         <dt>Client</dt>
         <dd>{intervention.customerName}</dd>
@@ -20,7 +31,7 @@ export function InterventionInfo({ intervention }: { intervention: InterventionD
       <div>
         <dt>Rendez-vous</dt>
         <dd className="num">
-          {intervention.scheduledDate && intervention.slot ? formatSchedule(intervention.scheduledDate, intervention.slot) : <span className="absent">—</span>}
+          {intervention.scheduledDate && intervention.slot ? formatSchedule(intervention.scheduledDate, intervention.slot) : <Box component="span" sx={{ color: 'text.disabled' }}>—</Box>}
         </dd>
       </div>
       <div>
@@ -31,6 +42,6 @@ export function InterventionInfo({ intervention }: { intervention: InterventionD
         <dt>Créée le</dt>
         <dd className="num">{formatDateTime(intervention.createdAt)}</dd>
       </div>
-    </dl>
+    </Box>
   )
 }

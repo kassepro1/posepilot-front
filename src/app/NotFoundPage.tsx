@@ -1,15 +1,16 @@
-import { Link } from 'react-router'
+import Link from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
+import { Link as RouterLink } from 'react-router'
+import { PageHeader } from '../shared/ui/PageHeader'
 
 export function NotFoundPage() {
   return (
     <>
       <title>Page introuvable · PosePilot</title>
-      <header className="page-header">
-        <h1>Page introuvable</h1>
-      </header>
-      <p>
-        Cette adresse ne correspond à aucun écran. <Link to="/interventions">Revenir aux interventions</Link>
-      </p>
+      <PageHeader title="Page introuvable" />
+      <Typography>
+        Cette adresse ne correspond à aucun écran. <Link component={RouterLink} to="/interventions">Revenir aux interventions</Link>
+      </Typography>
     </>
   )
 }

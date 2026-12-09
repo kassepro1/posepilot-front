@@ -18,8 +18,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      # Le dépôt du back n'est pas présent ici : la comparaison du contrat se fait en local.
-      - run: bash scripts/check-harness.sh
+        with:
+          path: posepilot-front
+      # Dépôt du back, public, posé à côté : check-harness compare docs/contrat-api.md des deux côtés.
+      - uses: actions/checkout@v5
+        with:
+          repository: kassepro1/posepilot-api
+          path: posepilot-api
+      - name: check-harness
+        working-directory: posepilot-front
+        run: bash scripts/check-harness.sh
 
   gitleaks:
     name: Secrets (gitleaks)

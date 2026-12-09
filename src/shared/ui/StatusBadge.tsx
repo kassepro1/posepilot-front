@@ -1,11 +1,16 @@
+import Chip from '@mui/material/Chip'
 import type { InterventionStatus } from '../api/types'
+import { BADGE_TONES } from './badgeTones'
 import { STATUS_LABELS } from './labels'
 
-/** Le statut passe toujours par son libellé ; la couleur ne fait que le doubler. */
+const TONE: Record<InterventionStatus, keyof typeof BADGE_TONES> = {
+  TO_SCHEDULE: 'todo',
+  SCHEDULED: 'planned',
+  IN_PROGRESS: 'ongoing',
+  DONE: 'done',
+  CANCELLED: 'off',
+}
+
 export function StatusBadge({ status }: { status: InterventionStatus }) {
-  return (
-    <span className="badge" data-status={status}>
-      {STATUS_LABELS[status]}
-    </span>
-  )
+  return <Chip label={STATUS_LABELS[status]} {...BADGE_TONES[TONE[status]]} />
 }

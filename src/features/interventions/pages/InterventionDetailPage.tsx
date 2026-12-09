@@ -1,7 +1,9 @@
+import Link from '@mui/material/Link'
 import { useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link as RouterLink, useParams } from 'react-router'
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage'
 import { Loading } from '../../../shared/ui/Loading'
+import { PageHeader } from '../../../shared/ui/PageHeader'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { isStaleVersion, useChangeStatus, useIntervention, useInterventionBusy, useReloadIntervention } from '../api'
 import { InterventionHistory } from '../components/InterventionHistory'
@@ -30,11 +32,7 @@ export function InterventionDetailPage() {
   return (
     <Page>
       <title>{`${data.reference} · PosePilot`}</title>
-      <header className="page-header">
-        <div className="title-line">
-          <h1 className="num">{data.reference}</h1>
-          <StatusBadge status={data.status} />
-        </div>
+      <PageHeader title={data.reference} beside={<StatusBadge status={data.status} />}>
         <StatusActions
           transitions={data.allowedTransitions}
           busy={busy}
@@ -46,7 +44,7 @@ export function InterventionDetailPage() {
           }}
           onOpenSchedule={() => { setScheduleOpen(true) }}
         />
-      </header>
+      </PageHeader>
       {isStaleVersion(changeStatus.error) ? (
         <StaleVersionNotice onReload={() => { changeStatus.reset(); void reload() }} />
       ) : (
@@ -62,7 +60,7 @@ export function InterventionDetailPage() {
 function Page({ children }: { children: ReactNode }) {
   return (
     <>
-      <Link to="/interventions" className="back-link">
+      <Link component={RouterLink} to="/interventions" variant="body2" underline="hover" sx={{ display: 'inline-block', mb: 1.5 }}>
         ← Interventions
       </Link>
       {children}

@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Remplacé par nginx à chaque requête (CSP style-src 'nonce-…', spec 003) ; lu par src/app/emotionCache.ts. -->
+    <meta property="csp-nonce" content="__CSP_NONCE__" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="description" content="PosePilot : pilotage des prestations de pose réalisées par des artisans partenaires." />
     <title>PosePilot</title>

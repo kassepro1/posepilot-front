@@ -1,3 +1,7 @@
+import MuiPagination from '@mui/material/Pagination'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+
 interface Props {
   page: number
   totalPages: number
@@ -5,20 +9,22 @@ interface Props {
   onPage: (page: number) => void
 }
 
+const ITEM_LABELS: Record<string, string> = { previous: 'Précédent', next: 'Suivant', first: 'Première page', last: 'Dernière page' }
+
+/** `page` de l'API commence à 0, celle de MUI à 1. */
 export function Pagination({ page, totalPages, totalElements, onPage }: Props) {
   return (
-    <nav className="pagination" aria-label="Pagination">
-      <p className="quiet num">
+    <Stack component="nav" aria-label="Pagination" direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2, mt: 2 }}>
+      <Typography variant="body2" color="text.secondary" className="num">
         {totalElements} intervention{totalElements > 1 ? 's' : ''} · page {page + 1} sur {Math.max(totalPages, 1)}
-      </p>
-      <div className="pagination-buttons">
-        <button type="button" className="btn" disabled={page <= 0} onClick={() => { onPage(page - 1) }}>
-          Précédent
-        </button>
-        <button type="button" className="btn" disabled={page + 1 >= totalPages} onClick={() => { onPage(page + 1) }}>
-          Suivant
-        </button>
-      </div>
-    </nav>
+      </Typography>
+      <MuiPagination
+        count={Math.max(totalPages, 1)}
+        page={page + 1}
+        shape="rounded"
+        onChange={(_, next) => { onPage(next - 1) }}
+        getItemAriaLabel={(type, item) => (type === 'page' ? `Page ${String(item)}` : ITEM_LABELS[type] ?? type)}
+      />
+    </Stack>
   )
 }

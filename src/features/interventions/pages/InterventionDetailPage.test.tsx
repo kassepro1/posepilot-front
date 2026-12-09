@@ -27,8 +27,8 @@ const stale = (instance: string) => json(problem(409, 'STALE_VERSION', 'Version 
 
 const actionButtons = () => within(screen.getByRole('group', { name: 'Actions sur l’intervention' })).getAllByRole('button')
 
-async function openScheduleForm() {
-  const view = renderAt('/interventions/3')
+async function openScheduleForm(options?: { clickThroughDisabled?: boolean }) {
+  const view = renderAt('/interventions/3', options)
   await view.user.click(await screen.findByRole('button', { name: 'Planifier' }))
   return view
 }
@@ -132,8 +132,8 @@ describe('Détail d’une intervention', () => {
     const { user, router } = renderAt('/interventions/3')
 
     const schedule = await screen.findByRole('button', { name: 'Planifier' })
-    expect(schedule).toHaveClass('btn-primary')
-    expect(screen.getByRole('button', { name: 'Annuler l’intervention' })).not.toHaveClass('btn-primary')
+    expect(schedule).toHaveClass('MuiButton-contained')
+    expect(screen.getByRole('button', { name: 'Annuler l’intervention' })).not.toHaveClass('MuiButton-contained')
 
     await user.click(schedule)
 
@@ -167,7 +167,7 @@ describe('Détail d’une intervention', () => {
     expect(screen.getByText('Atelier Martin')).toBeInTheDocument()
     expect(screen.getByText('15/12/2026 matin')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Historique' })).getAllByRole('row')).toHaveLength(2)
-    expect(screen.getByRole('button', { name: 'Démarrer' })).toHaveClass('btn-primary')
+    expect(screen.getByRole('button', { name: 'Démarrer' })).toHaveClass('MuiButton-contained')
   })
 
   it('AC-09 — liste vide : « Aucun artisan disponible »', async () => {
@@ -400,7 +400,7 @@ describe('Détail d’une intervention', () => {
 
   it('AC-22 — planification en cours : bouton désactivé, ni double-clic ni Entrée ne renvoient, actions de statut désactivées', async () => {
     const api = mockApi({ ...formRoutes, [SCHEDULE]: never })
-    const { user } = await openScheduleForm()
+    const { user } = await openScheduleForm({ clickThroughDisabled: true })
     await choose(user)
 
     await user.dblClick(screen.getByRole('button', { name: 'Confirmer la planification' }))
@@ -414,7 +414,7 @@ describe('Détail d’une intervention', () => {
 
   it('AC-22 — changement de statut en cours : toutes les actions désactivées, un double-clic n’envoie qu’une requête', async () => {
     const api = mockApi({ [DETAIL]: detail, [TRANSITIONS]: never })
-    const { user } = renderAt('/interventions/3')
+    const { user } = renderAt('/interventions/3', { clickThroughDisabled: true })
 
     await user.dblClick(await screen.findByRole('button', { name: 'Démarrer' }))
     await user.click(screen.getByRole('button', { name: 'Déplanifier' }))

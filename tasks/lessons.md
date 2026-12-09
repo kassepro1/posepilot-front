@@ -41,7 +41,7 @@ différent) ; seule la revue dans un navigateur l'a montré.
 (`scheduleOpen && allowedTransitions.includes('SCHEDULED')`) au lieu d'être remis à zéro
 par un rappel de mutation. Un écran se regarde dans un navigateur, pas seulement en jsdom.
 
-**Vérifier** : AC-09 contrôle que la première transition redevient `btn-primary` après la
+**Vérifier** : AC-09 contrôle que la première transition redevient l’action dominante (`MuiButton-contained` depuis la spec 003) après la
 planification ; revue visuelle (capture `simule-04-planifiee.png`).
 
 ## L4 — Le gabarit `create-vite` change : lire ce qu'il génère (2026-12-09)
@@ -65,3 +65,29 @@ sur 6 sous charge (pendant un `docker build`).
 `findBy` qui en dépend). Un test asynchrone se relance sous charge avant d'être déclaré stable.
 
 **Vérifier** : 6 exécutions de `npx vitest run` avec 4 processus `yes` en parallèle, toutes vertes (suivi 002, P7).
+
+## L6 — Une garde par motif lit aussi les commentaires (2026-12-09)
+
+**Contexte** : le test AC-31 refuse tout `unsafe-inline` dans `nginx.conf`. Le commentaire
+ajouté au-dessus de la CSP disait « Jamais 'unsafe-inline' » : test rouge sur une config saine.
+À l'inverse, affaiblir la garde (ne lire que la ligne `add_header`) aurait laissé passer un
+second `add_header` ailleurs.
+
+**Règle** : on reformule le commentaire, on ne rétrécit pas la garde. Un commentaire n'écrit pas
+le mot interdit qu'une garde cherche.
+
+**Vérifier** : `npx vitest run src/app/csp.test.ts` vert ; `grep -c unsafe nginx.conf` vaut 0.
+
+## L7 — MUI change le DOM, pas le comportement : adapter la requête, pas l'assertion (2026-12-09)
+
+**Contexte** : passage à MUI (spec 003). Un bouton MUI désactivé porte `pointer-events: none` :
+user-event refuse le clic (AC-22 rouge). Les classes `btn-primary`, `badge` et l'id
+`<champ>-error` disparaissent.
+
+**Règle** : remplacer la classe par son équivalent MUI (`MuiButton-contained`, `MuiChip-label`,
+`<champ>-helper-text`), garder le `<select>` natif (`TextField select` + `native`) pour ne pas
+toucher aux tests clavier, et couper `pointerEventsCheck` dans `renderAt` plutôt que de retirer
+le clic : il prouve justement que l'attribut `disabled` tient.
+
+**Vérifier** : `git diff` des `*.test.tsx` de la 001 et de la 002 : cinq lignes, chacune un
+remplacement un pour un, aucune assertion retirée.

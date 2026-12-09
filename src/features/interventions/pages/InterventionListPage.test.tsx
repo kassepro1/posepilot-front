@@ -104,7 +104,7 @@ describe('Liste des interventions', () => {
 
     expect(screen.getByLabelText('Statut').tagName).toBe('SELECT')
     expect(screen.getByLabelText('Artisan').tagName).toBe('SELECT')
-    expect(within(screen.getByRole('table')).getByText('Planifiée')).toHaveClass('badge')
+    expect(within(screen.getByRole('table')).getByText('Planifiée')).toHaveClass('MuiChip-label')
 
     // lien d'évitement, Interventions, Artisans, Rechercher, Statut, Artisan, Du, Au, puis la première ligne
     for (let i = 0; i < 9; i++) await user.tab()
