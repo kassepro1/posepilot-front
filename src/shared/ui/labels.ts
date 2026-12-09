@@ -1,4 +1,6 @@
-import type { InterventionStatus, Trade } from '../api/types'
+// Table de traduction unique : tout libellé français d'une valeur du contrat vient d'ici.
+// Un Record par enum : une valeur sans libellé ne compile pas.
+import type { InterventionStatus, Slot, Trade } from '../api/types'
 
 export const STATUS_LABELS: Record<InterventionStatus, string> = {
   TO_SCHEDULE: 'À planifier',
@@ -8,9 +10,24 @@ export const STATUS_LABELS: Record<InterventionStatus, string> = {
   CANCELLED: 'Annulée',
 }
 
+/** Verbe de l'action qui mène à chaque statut (présentation seulement : la liste vient de l'API). */
+export const ACTION_LABELS: Record<InterventionStatus, string> = {
+  TO_SCHEDULE: 'Déplanifier',
+  SCHEDULED: 'Planifier',
+  IN_PROGRESS: 'Démarrer',
+  DONE: 'Terminer',
+  CANCELLED: 'Annuler l’intervention',
+}
+
 export const TRADE_LABELS: Record<Trade, string> = {
-  CUISINE: 'Cuisine',
-  SALLE_DE_BAIN: 'Salle de bain',
-  MENUISERIE: 'Menuiserie',
-  REVETEMENT_SOL: 'Revêtement de sol',
+  KITCHEN: 'Cuisine',
+  BATHROOM: 'Salle de bain',
+  CARPENTRY: 'Menuiserie',
+  FLOORING: 'Revêtement de sol',
+}
+
+/** En minuscules : il suit une date (« 15/12/2026 matin »). */
+export const SLOT_LABELS: Record<Slot, string> = {
+  MORNING: 'matin',
+  AFTERNOON: 'après-midi',
 }

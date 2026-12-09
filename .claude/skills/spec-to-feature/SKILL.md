@@ -83,13 +83,12 @@ piège payé en route : une entrée dans `tasks/lessons.md` avant de clore.
 - Test ciblé : `./mvnw test -Dtest=NomDuTest` · complet : `./mvnw verify` (daemon Docker démarré).
 - Citer l'AC dans `@DisplayName`. Les tests créent leurs données.
 - Schéma : toujours une **nouvelle** migration `V<n+1>__description.sql`.
-- Le contrat vit dans `specs/001-interventions-api/plan.md` (bloc `CONTRAT`). Le changer
-  ici d'abord, puis prévenir que la copie du front est à refaire.
+- Le contrat vit dans `docs/contrat-api.md` (fichier entier). Le changer ici d'abord, puis
+  le recopier tel quel dans `../posepilot-front/docs/contrat-api.md`.
 
 **posepilot-front**
 - Test ciblé : `npx vitest run chemin/du/fichier.test.tsx` · complet :
   `npm run lint && npm run typecheck && npm test && npm run build`.
 - Citer l'AC dans le nom du `it(...)`. Réponses simulées tirées des exemples du contrat.
 - Aucune règle métier : si un `if` décide de ce qui est permis, il appartient au back.
-- Le bloc `CONTRAT` de `specs/001-ecrans-pilotage/plan.md` est une copie : ne pas le
-  modifier ici.
+- `docs/contrat-api.md` est une copie de celui du back : ne pas le modifier ici.

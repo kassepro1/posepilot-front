@@ -1,13 +1,29 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { json, mockApi, sequence } from '../../../test/api'
-import { artisan, detail, problem, toSchedule } from '../../../test/fixtures'
+import { artisan, detail, hold, page, problem, toSchedule } from '../../../test/fixtures'
 import { renderAt } from '../../../test/render'
 
 const DETAIL = 'GET /api/v1/interventions/3'
 const TRANSITIONS = 'POST /api/v1/interventions/3/transitions'
 const SCHEDULE = 'POST /api/v1/interventions/3/schedule'
 const AVAILABLE = 'GET /api/v1/interventions/3/available-artisans'
+const HOLDS = 'POST /api/v1/interventions/3/holds'
+const RELEASE = `DELETE /api/v1/interventions/3/holds/${hold.holdId}`
+const other = { ...artisan, id: 2, name: 'Cuisines Roux' }
+const hold2 = { holdId: '9d1e2f3a-0000-4000-8000-000000000002', expiresAt: '2026-12-09T09:06:00Z' }
+const RELEASE2 = `DELETE /api/v1/interventions/3/holds/${hold2.holdId}`
+
+/** Réponses du formulaire de planification : hold posé (201) et libéré (204). */
+const formRoutes = {
+  [DETAIL]: toSchedule,
+  [AVAILABLE]: [artisan, other],
+  [HOLDS]: json(hold, 201),
+  [RELEASE]: new Response(null, { status: 204 }),
+}
+const never = () => new Promise<Response>(() => undefined)
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const stale = (instance: string) => json(problem(409, 'STALE_VERSION', 'Version 4 périmée.', instance), 409)
 
 const actionButtons = () => within(screen.getByRole('group', { name: 'Actions sur l’intervention' })).getAllByRole('button')
 
@@ -16,6 +32,27 @@ async function openScheduleForm() {
   await view.user.click(await screen.findByRole('button', { name: 'Planifier' }))
   return view
 }
+
+type User = Awaited<ReturnType<typeof openScheduleForm>>['user']
+
+/** Date, créneau puis artisan, comme un utilisateur. */
+async function choose(user: User, { date = '2026-12-15', slot = 'Matin', artisanName = 'Atelier Martin' } = {}) {
+  if (date) await user.type(screen.getByLabelText('Date d’intervention'), date)
+  if (slot) await user.selectOptions(screen.getByLabelText('Créneau'), slot)
+  if (artisanName) {
+    await screen.findByRole('option', { name: artisanName })
+    await user.selectOptions(screen.getByLabelText('Artisan disponible'), artisanName)
+  }
+}
+
+const confirm = (user: User) => user.click(screen.getByRole('button', { name: 'Confirmer la planification' }))
+
+// « Aujourd'hui » figé (seul Date est simulé : les délais restent réels pour waitFor).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-09T10:00:00'))
+})
+afterEach(() => { vi.useRealTimers() })
 
 describe('Détail d’une intervention', () => {
   it('AC-05 — montre les informations et l’historique dans l’ordre reçu', async () => {
@@ -30,7 +67,7 @@ describe('Détail d’une intervention', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'INT-2026-0003' })).toBeInTheDocument()
     expect(screen.getByText('Mme Durand')).toBeInTheDocument()
     expect(screen.getByText('12 rue des Lilas, 69003 Lyon')).toBeInTheDocument()
-    expect(screen.getByText('15/12/2026')).toBeInTheDocument()
+    expect(screen.getByText('15/12/2026 matin')).toBeInTheDocument()
     expect(screen.getByText('Atelier Martin')).toBeInTheDocument()
 
     const rows = within(screen.getByRole('region', { name: 'Historique' })).getAllByRole('row').slice(1)
@@ -65,7 +102,7 @@ describe('Détail d’une intervention', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('AC-07 — un clic envoie {"to": …} puis recharge le détail', async () => {
+  it('AC-07 — un clic envoie {"to": …, "version": …} puis recharge le détail', async () => {
     const api = mockApi({
       [DETAIL]: sequence(detail, { ...detail, status: 'IN_PROGRESS', allowedTransitions: ['DONE', 'CANCELLED'] }),
       [TRANSITIONS]: { ...detail, status: 'IN_PROGRESS', allowedTransitions: ['DONE', 'CANCELLED'] },
@@ -74,7 +111,7 @@ describe('Détail d’une intervention', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Démarrer' }))
 
-    expect(api.to(TRANSITIONS).map((c) => c.body)).toEqual([{ to: 'IN_PROGRESS' }])
+    expect(api.to(TRANSITIONS).map((c) => c.body)).toEqual([{ to: 'IN_PROGRESS', version: 4 }])
     expect(await screen.findByRole('button', { name: 'Terminer' })).toBeInTheDocument()
     expect(api.to(DETAIL)).toHaveLength(2)
   })
@@ -114,65 +151,338 @@ describe('Détail d’une intervention', () => {
     expect(screen.queryByRole('region', { name: 'Planifier l’intervention' })).not.toBeInTheDocument()
   })
 
-  it('AC-09 — la date déclenche available-artisans, la validation planifie, ferme le formulaire et recharge le détail', async () => {
-    const api = mockApi({
-      [DETAIL]: sequence(toSchedule, detail),
-      [AVAILABLE]: [artisan],
-      [SCHEDULE]: detail,
-    })
+  it('AC-09 — date et créneau déclenchent available-artisans, la validation planifie, ferme le formulaire et recharge le détail', async () => {
+    const scheduled = { ...detail, version: 5 }
+    const api = mockApi({ ...formRoutes, [DETAIL]: sequence(toSchedule, scheduled), [SCHEDULE]: scheduled })
     const { user } = await openScheduleForm()
     expect(api.to(AVAILABLE)).toHaveLength(0)
 
-    await user.type(screen.getByLabelText('Date d’intervention'), '2026-12-15')
-    await user.selectOptions(await screen.findByLabelText('Artisan disponible'), 'Atelier Martin')
-    await user.click(screen.getByRole('button', { name: 'Confirmer la planification' }))
+    await choose(user)
+    await confirm(user)
 
     expect(api.to(AVAILABLE).at(-1)?.search.get('date')).toBe('2026-12-15')
-    expect(api.to(SCHEDULE).map((c) => c.body)).toEqual([{ scheduledDate: '2026-12-15', artisanId: 1 }])
+    expect(api.to(SCHEDULE).map((c) => c.body)).toEqual([{ scheduledDate: '2026-12-15', slot: 'MORNING', artisanId: 1, version: 4 }])
     await waitFor(() => { expect(screen.queryByRole('region', { name: 'Planifier l’intervention' })).not.toBeInTheDocument() })
     expect(screen.getAllByText('Planifiée').length).toBeGreaterThan(0)
     expect(screen.getByText('Atelier Martin')).toBeInTheDocument()
-    expect(screen.getByText('15/12/2026')).toBeInTheDocument()
+    expect(screen.getByText('15/12/2026 matin')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Historique' })).getAllByRole('row')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Démarrer' })).toHaveClass('btn-primary')
   })
 
   it('AC-09 — liste vide : « Aucun artisan disponible »', async () => {
-    mockApi({ [DETAIL]: toSchedule, [AVAILABLE]: [] })
+    mockApi({ ...formRoutes, [AVAILABLE]: [] })
     const { user } = await openScheduleForm()
 
-    await user.type(screen.getByLabelText('Date d’intervention'), '2026-12-15')
+    await choose(user, { artisanName: '' })
 
     expect(await screen.findByText(/^Aucun artisan disponible/)).toBeInTheDocument()
     expect(screen.getByLabelText('Artisan disponible')).toBeDisabled()
   })
 
   it('AC-10 — un 409 de planification s’affiche en alerte ; formulaire ouvert, date et artisan conservés', async () => {
-    const refusal = problem(409, 'ARTISAN_UNAVAILABLE', 'L’artisan Atelier Martin a déjà une intervention planifiée le 2026-12-15.', '/api/v1/interventions/3/schedule')
-    mockApi({ [DETAIL]: toSchedule, [AVAILABLE]: [artisan], [SCHEDULE]: json(refusal, 409) })
+    const refusal = problem(409, 'ARTISAN_UNAVAILABLE', 'L’artisan Atelier Martin a déjà une intervention le 2026-12-15 (matin).', '/api/v1/interventions/3/schedule')
+    mockApi({ ...formRoutes, [SCHEDULE]: json(refusal, 409) })
     const { user } = await openScheduleForm()
 
-    await user.type(screen.getByLabelText('Date d’intervention'), '2026-12-15')
-    await user.selectOptions(await screen.findByLabelText('Artisan disponible'), 'Atelier Martin')
-    await user.click(screen.getByRole('button', { name: 'Confirmer la planification' }))
+    await choose(user)
+    await confirm(user)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(refusal.detail)
     expect(screen.getByRole('region', { name: 'Planifier l’intervention' })).toBeInTheDocument()
     expect(screen.getByLabelText('Date d’intervention')).toHaveValue('2026-12-15')
+    expect(screen.getByLabelText('Créneau')).toHaveValue('MORNING')
     expect(screen.getByLabelText('Artisan disponible')).toHaveValue('1')
   })
 
   it('AC-10 — un 400 (date passée) s’affiche aussi en alerte, saisie conservée', async () => {
     const refusal = problem(400, 'DATE_IN_PAST', 'La date 2026-12-01 est déjà passée.', '/api/v1/interventions/3/schedule')
-    mockApi({ [DETAIL]: toSchedule, [AVAILABLE]: [artisan], [SCHEDULE]: json(refusal, 400) })
+    mockApi({ ...formRoutes, [SCHEDULE]: json(refusal, 400) })
     const { user } = await openScheduleForm()
 
-    await user.type(screen.getByLabelText('Date d’intervention'), '2026-12-15')
-    await user.selectOptions(await screen.findByLabelText('Artisan disponible'), 'Atelier Martin')
-    await user.click(screen.getByRole('button', { name: 'Confirmer la planification' }))
+    await choose(user)
+    await confirm(user)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('La date 2026-12-01 est déjà passée.')
     expect(screen.getByLabelText('Date d’intervention')).toHaveValue('2026-12-15')
     expect(screen.getByLabelText('Artisan disponible')).toHaveValue('1')
+  })
+
+  it('AC-15 — le détail montre la date suivie du créneau ; sans date, un tiret sans créneau', async () => {
+    mockApi({ [DETAIL]: sequence({ ...detail, slot: 'AFTERNOON' }) })
+    renderAt('/interventions/3')
+    expect(await screen.findByText('15/12/2026 après-midi')).toBeInTheDocument()
+  })
+
+  it('AC-15 — intervention non planifiée : un tiret, sans libellé de créneau', async () => {
+    mockApi({ [DETAIL]: toSchedule })
+    renderAt('/interventions/3')
+    await screen.findByRole('heading', { level: 1 })
+    const rendezVous = screen.getByText('Rendez-vous').nextElementSibling
+    expect(rendezVous).toHaveTextContent(/^—$/)
+  })
+
+  it('AC-16 — date et créneau proposés ; available-artisans part avec date et slot, pas avant ; changer le créneau relance et vide l’artisan', async () => {
+    const api = mockApi(formRoutes)
+    const { user } = await openScheduleForm()
+
+    expect(within(screen.getByLabelText('Créneau')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Choisir un créneau', 'Matin', 'Après-midi'])
+    await user.type(screen.getByLabelText('Date d’intervention'), '2026-12-15')
+    await pause(20)
+    expect(api.to(AVAILABLE)).toHaveLength(0)
+
+    await choose(user, { date: '' })
+    expect(api.to(AVAILABLE).map((c) => c.search.toString())).toEqual(['date=2026-12-15&slot=MORNING'])
+    expect(screen.getByLabelText('Artisan disponible')).toHaveValue('1')
+
+    await user.selectOptions(screen.getByLabelText('Créneau'), 'Après-midi')
+    expect(screen.getByLabelText('Artisan disponible')).toHaveValue('')
+    await waitFor(() => { expect(api.to(AVAILABLE).at(-1)?.search.toString()).toBe('date=2026-12-15&slot=AFTERNOON') })
+  })
+
+  it('AC-16 — la planification envoie scheduledDate, slot, artisanId et la version du détail affiché', async () => {
+    const api = mockApi({ ...formRoutes, [DETAIL]: { ...toSchedule, version: 7 }, [SCHEDULE]: never })
+    const { user } = await openScheduleForm()
+
+    await choose(user, { slot: 'Après-midi', artisanName: 'Cuisines Roux' })
+    await confirm(user)
+
+    await waitFor(() => { expect(api.to(SCHEDULE).map((c) => c.body)).toEqual([{ scheduledDate: '2026-12-15', slot: 'AFTERNOON', artisanId: 2, version: 7 }]) })
+  })
+
+  it('AC-17 — la transition envoie la version affichée, puis la nouvelle après rechargement', async () => {
+    const started = { ...detail, version: 5, status: 'IN_PROGRESS', allowedTransitions: ['DONE', 'CANCELLED'] } as const
+    const api = mockApi({ [DETAIL]: sequence(detail, started), [TRANSITIONS]: sequence(started, { ...started, version: 6, status: 'DONE', allowedTransitions: [] }) })
+    const { user } = renderAt('/interventions/3')
+
+    await user.click(await screen.findByRole('button', { name: 'Démarrer' }))
+    await user.click(await screen.findByRole('button', { name: 'Terminer' }))
+
+    await waitFor(() => { expect(api.to(TRANSITIONS).map((c) => c.body)).toEqual([{ to: 'IN_PROGRESS', version: 4 }, { to: 'DONE', version: 5 }]) })
+  })
+
+  it('AC-18 — STALE_VERSION sur une transition : message et « Recharger », sans réessai ; recharger relit le détail et ses actions', async () => {
+    const changed = { ...detail, version: 5, status: 'IN_PROGRESS', allowedTransitions: ['DONE', 'CANCELLED'] } as const
+    const api = mockApi({ [DETAIL]: sequence(detail, changed), [TRANSITIONS]: stale('/api/v1/interventions/3/transitions') })
+    const { user } = renderAt('/interventions/3')
+
+    await user.click(await screen.findByRole('button', { name: 'Démarrer' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('L’intervention a été modifiée entre-temps.')
+    expect(alert).not.toHaveTextContent('Version 4 périmée.')
+    await pause(50)
+    expect(api.to(TRANSITIONS)).toHaveLength(1)
+    expect(api.to(DETAIL)).toHaveLength(1)
+
+    await user.click(within(alert).getByRole('button', { name: 'Recharger' }))
+
+    expect(await screen.findByRole('button', { name: 'Terminer' })).toBeInTheDocument()
+    expect(api.to(DETAIL)).toHaveLength(2)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(actionButtons().map((b) => b.textContent)).toEqual(['Terminer', 'Annuler l’intervention'])
+  })
+
+  it('AC-18 — STALE_VERSION sur la planification : « Recharger » relit le détail et garde date, créneau et artisan', async () => {
+    const api = mockApi({ ...formRoutes, [DETAIL]: sequence(toSchedule, { ...toSchedule, version: 5 }), [SCHEDULE]: stale('/api/v1/interventions/3/schedule') })
+    const { user } = await openScheduleForm()
+
+    await choose(user)
+    await confirm(user)
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('L’intervention a été modifiée entre-temps.')
+
+    await user.click(within(alert).getByRole('button', { name: 'Recharger' }))
+
+    await waitFor(() => { expect(api.to(DETAIL)).toHaveLength(2) })
+    expect(screen.queryByText(/modifiée entre-temps/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Date d’intervention')).toHaveValue('2026-12-15')
+    expect(screen.getByLabelText('Créneau')).toHaveValue('MORNING')
+    expect(screen.getByLabelText('Artisan disponible')).toHaveValue('1')
+    expect(api.to(SCHEDULE)).toHaveLength(1)
+
+    await confirm(user)
+    await waitFor(() => { expect(api.to(SCHEDULE).at(-1)?.body).toMatchObject({ version: 5 }) })
+  })
+
+  it('AC-19 — date, créneau et artisan choisis : POST holds 300 ms après, puis « réservé jusqu’à » l’heure d’expiresAt', async () => {
+    const api = mockApi(formRoutes)
+    const { user } = await openScheduleForm()
+
+    await choose(user, { artisanName: '' })
+    await pause(400)
+    expect(api.to(HOLDS)).toHaveLength(0)
+
+    await choose(user, { date: '', slot: '' })
+    expect(api.to(HOLDS)).toHaveLength(0)
+    expect(await screen.findByText('Créneau réservé pour vous jusqu’à 10 h 05.')).toBeInTheDocument()
+    expect(api.to(HOLDS).map((c) => c.body)).toEqual([{ artisanId: 1, scheduledDate: '2026-12-15', slot: 'MORNING' }])
+  })
+
+  it('AC-20 — changer le choix libère l’ancien hold puis en pose un nouveau ; une rafale ne pose qu’un hold, pour le dernier choix', async () => {
+    const api = mockApi({ ...formRoutes, [HOLDS]: sequence(json(hold, 201), json(hold2, 201)), [RELEASE2]: new Response(null, { status: 204 }) })
+    const { user } = await openScheduleForm()
+    await choose(user)
+    await screen.findByText(/^Créneau réservé/)
+
+    await user.selectOptions(screen.getByLabelText('Artisan disponible'), 'Cuisines Roux')
+    await user.selectOptions(screen.getByLabelText('Artisan disponible'), 'Atelier Martin')
+    await user.selectOptions(screen.getByLabelText('Artisan disponible'), 'Cuisines Roux')
+    await waitFor(() => { expect(api.to(HOLDS)).toHaveLength(2) })
+    await pause(400)
+
+    const holdCalls = api.calls.filter((c) => c.path.includes('/holds')).map((c) => `${c.method} ${c.path}`)
+    expect(holdCalls).toEqual([HOLDS, RELEASE, HOLDS])
+    expect(api.to(HOLDS).at(-1)?.body).toEqual({ artisanId: 2, scheduledDate: '2026-12-15', slot: 'MORNING' })
+  })
+
+  it('AC-20 — « Fermer » avec un hold posé le libère', async () => {
+    const api = mockApi(formRoutes)
+    const { user } = await openScheduleForm()
+    await choose(user)
+    await screen.findByText(/^Créneau réservé/)
+
+    await user.click(screen.getByRole('button', { name: 'Fermer' }))
+
+    await waitFor(() => { expect(api.to(RELEASE)).toHaveLength(1) })
+  })
+
+  it('AC-20 — quitter la page avec un hold posé le libère', async () => {
+    const api = mockApi({ ...formRoutes, 'GET /api/v1/interventions': page([]), 'GET /api/v1/artisans': [] })
+    const { user } = await openScheduleForm()
+    await choose(user)
+    await screen.findByText(/^Créneau réservé/)
+
+    await user.click(screen.getByRole('link', { name: '← Interventions' }))
+
+    await waitFor(() => { expect(api.to(RELEASE)).toHaveLength(1) })
+  })
+
+  it('AC-21 — hold refusé (SLOT_HELD) : detail en alerte, artisan vidé, available-artisans redemandé', async () => {
+    const refusal = problem(409, 'SLOT_HELD', 'Ce créneau est en cours de réservation par un autre collaborateur.', '/api/v1/interventions/3/holds')
+    const api = mockApi({ ...formRoutes, [HOLDS]: json(refusal, 409) })
+    const { user } = await openScheduleForm()
+    await choose(user)
+    const asked = api.to(AVAILABLE).length
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(refusal.detail)
+    expect(screen.getByLabelText('Artisan disponible')).toHaveValue('')
+    await waitFor(() => { expect(api.to(AVAILABLE).length).toBeGreaterThan(asked) })
+  })
+
+  it('AC-21 — planification refusée (SLOT_HELD) : detail affiché, formulaire ouvert, saisie conservée, available-artisans redemandé', async () => {
+    const refusal = problem(409, 'SLOT_HELD', 'Ce créneau est en cours de réservation par un autre collaborateur.', '/api/v1/interventions/3/schedule')
+    const api = mockApi({ ...formRoutes, [SCHEDULE]: json(refusal, 409) })
+    const { user } = await openScheduleForm()
+    await choose(user)
+    const asked = api.to(AVAILABLE).length
+
+    await confirm(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(refusal.detail)
+    expect(screen.getByRole('region', { name: 'Planifier l’intervention' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Créneau')).toHaveValue('MORNING')
+    expect(screen.getByLabelText('Artisan disponible')).toHaveValue('1')
+    await waitFor(() => { expect(api.to(AVAILABLE).length).toBeGreaterThan(asked) })
+  })
+
+  it('AC-21 — un hold expiré pendant la saisie n’empêche pas d’envoyer la planification', async () => {
+    const expired = { ...hold, expiresAt: '2026-12-09T08:00:00Z' }
+    const api = mockApi({ ...formRoutes, [HOLDS]: json(expired, 201), [SCHEDULE]: never })
+    const { user } = await openScheduleForm()
+    await choose(user)
+    await screen.findByText(/^Créneau réservé/)
+
+    await confirm(user)
+
+    await waitFor(() => { expect(api.to(SCHEDULE)).toHaveLength(1) })
+  })
+
+  it('AC-22 — planification en cours : bouton désactivé, ni double-clic ni Entrée ne renvoient, actions de statut désactivées', async () => {
+    const api = mockApi({ ...formRoutes, [SCHEDULE]: never })
+    const { user } = await openScheduleForm()
+    await choose(user)
+
+    await user.dblClick(screen.getByRole('button', { name: 'Confirmer la planification' }))
+    await user.type(screen.getByLabelText('Date d’intervention'), '{Enter}')
+    await pause(20)
+
+    expect(api.to(SCHEDULE)).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Planification…' })).toBeDisabled()
+    for (const button of actionButtons()) expect(button).toBeDisabled()
+  })
+
+  it('AC-22 — changement de statut en cours : toutes les actions désactivées, un double-clic n’envoie qu’une requête', async () => {
+    const api = mockApi({ [DETAIL]: detail, [TRANSITIONS]: never })
+    const { user } = renderAt('/interventions/3')
+
+    await user.dblClick(await screen.findByRole('button', { name: 'Démarrer' }))
+    await user.click(screen.getByRole('button', { name: 'Déplanifier' }))
+    await pause(20)
+
+    expect(api.to(TRANSITIONS)).toHaveLength(1)
+    for (const button of actionButtons()) expect(button).toBeDisabled()
+  })
+
+  it('AC-27 — sans date, créneau ni artisan : un message sous chaque champ, focus sur la date, aucun POST', async () => {
+    const api = mockApi(formRoutes)
+    const { user } = await openScheduleForm()
+
+    await confirm(user)
+
+    const date = screen.getByLabelText('Date d’intervention')
+    expect(date).toHaveAccessibleDescription('La date est obligatoire.')
+    expect(date).toHaveAttribute('aria-invalid', 'true')
+    expect(date).toHaveFocus()
+    expect(screen.getByLabelText('Créneau')).toHaveAccessibleDescription('Le créneau est obligatoire.')
+    expect(screen.getByLabelText('Artisan disponible')).toHaveAccessibleDescription('L’artisan est obligatoire.')
+    expect(api.to(SCHEDULE)).toHaveLength(0)
+
+    await user.type(date, '2026-12-15')
+    expect(date).not.toHaveAccessibleDescription()
+  })
+
+  it('AC-27 — date passée ou à plus d’un an : message sous la date et aucun POST', async () => {
+    const api = mockApi(formRoutes)
+    const { user } = await openScheduleForm()
+
+    await choose(user, { date: '2026-12-08', artisanName: '' })
+    await confirm(user)
+    expect(screen.getByLabelText('Date d’intervention')).toHaveAccessibleDescription('Choisissez aujourd’hui ou une date à venir.')
+
+    await user.clear(screen.getByLabelText('Date d’intervention'))
+    await user.type(screen.getByLabelText('Date d’intervention'), '2027-12-10')
+    await confirm(user)
+    expect(screen.getByLabelText('Date d’intervention')).toHaveAccessibleDescription('Choisissez une date à un an au plus.')
+    expect(api.to(SCHEDULE)).toHaveLength(0)
+    expect(api.to(AVAILABLE)).toHaveLength(0)
+  })
+
+  it('AC-28 — VALIDATION_ERROR de la planification : chaque message sous son champ, avec aria-invalid', async () => {
+    const refusal = problem(400, 'VALIDATION_ERROR', 'La requête est invalide.', '/api/v1/interventions/3/schedule', [
+      { field: 'slot', message: 'Le créneau est inconnu.' },
+    ])
+    mockApi({ ...formRoutes, [SCHEDULE]: json(refusal, 400) })
+    const { user } = await openScheduleForm()
+    await choose(user)
+
+    await confirm(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('La requête est invalide.')
+    expect(screen.getByLabelText('Créneau')).toHaveAccessibleDescription('Le créneau est inconnu.')
+    expect(screen.getByLabelText('Créneau')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('AC-28 — DATE_IN_PAST ou DATE_TOO_FAR renvoyé par l’API : son detail sous le champ date, même si le front l’a jugée valide', async () => {
+    const refusal = problem(400, 'DATE_TOO_FAR', 'La date 2026-12-15 est à plus d’un an.', '/api/v1/interventions/3/schedule')
+    mockApi({ ...formRoutes, [SCHEDULE]: json(refusal, 400) })
+    const { user } = await openScheduleForm()
+    await choose(user)
+
+    await confirm(user)
+
+    await waitFor(() => { expect(screen.getByLabelText('Date d’intervention')).toHaveAccessibleDescription(refusal.detail) })
+    expect(screen.getByLabelText('Date d’intervention')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('region', { name: 'Planifier l’intervention' })).toBeInTheDocument()
   })
 })

@@ -54,3 +54,14 @@ ESLint `<10`.
 `peerDependencies` (`npm view <paquet> peerDependencies`) avant de fixer une version.
 
 **Vérifier** : `npm ls` sans `invalid` ni `UNMET PEER`.
+
+## L5 — Une URL changée n'est pas encore une requête partie (2026-12-09)
+
+**Contexte** : un test d'AC-23 attendait le changement d'URL dans un `waitFor`, puis lisait le dernier appel E1
+hors du `waitFor`. TanStack Query lance la requête un tour plus tard : vert sur une machine calme, rouge 4 fois
+sur 6 sous charge (pendant un `docker build`).
+
+**Règle** : toute assertion sur un appel réseau déclenché par un rendu va **dans** le `waitFor` (ou suit un
+`findBy` qui en dépend). Un test asynchrone se relance sous charge avant d'être déclaré stable.
+
+**Vérifier** : 6 exécutions de `npx vitest run` avec 4 processus `yes` en parallèle, toutes vertes (suivi 002, P7).

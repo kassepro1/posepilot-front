@@ -1,4 +1,4 @@
-import type { InterventionStatus, Trade } from '../../shared/api/types'
+import type { InterventionStatus, Slot, Trade } from '../../shared/api/types'
 
 export interface InterventionSummary {
   id: number
@@ -7,7 +7,9 @@ export interface InterventionSummary {
   address: string
   trade: Trade
   status: InterventionStatus
+  /** `scheduledDate` et `slot` sont renseignés ou `null` ensemble. */
   scheduledDate: string | null
+  slot: Slot | null
   artisan: { id: number; name: string } | null
   createdAt: string
 }
@@ -19,18 +21,42 @@ export interface HistoryEntry {
 }
 
 export interface InterventionDetail extends InterventionSummary {
+  /** Verrouillage optimiste : renvoyée telle quelle à E3 et E4. */
+  version: number
   allowedTransitions: InterventionStatus[]
   history: HistoryEntry[]
 }
 
-export interface ScheduleRequest {
-  scheduledDate: string
+/** Corps de E3. */
+export interface TransitionRequest {
+  to: InterventionStatus
+  version: number
+}
+
+/** Corps de E8. */
+export interface HoldRequest {
   artisanId: number
+  scheduledDate: string
+  slot: Slot
+}
+
+/** Corps de E4. */
+export interface ScheduleRequest extends HoldRequest {
+  version: number
+}
+
+/** Réponse de E8. */
+export interface Hold {
+  holdId: string
+  expiresAt: string
 }
 
 /** Filtres et page de la liste, tels que lus dans l'URL (déjà validés). */
 export interface InterventionListParams {
   status?: InterventionStatus
   artisanId?: string
+  q?: string
+  dateFrom?: string
+  dateTo?: string
   page: number
 }

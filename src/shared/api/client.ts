@@ -3,20 +3,27 @@ import type { ProblemDetail } from './types'
 
 // Seul fichier du dépôt qui appelle fetch. URL toujours relative : /api/v1/...
 
-type Method = 'GET' | 'POST'
+type Method = 'GET' | 'POST' | 'DELETE'
 
-async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+interface Options {
+  /** La requête part même si la page se ferme (libération d'un hold). */
+  keepalive?: boolean
+}
+
+async function request<T>(method: Method, path: string, body?: unknown, options: Options = {}): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, {
       method,
       headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
+      keepalive: options.keepalive,
     })
   } catch {
     throw new ApiError(0, undefined, NETWORK_ERROR)
   }
   if (!response.ok) throw new ApiError(response.status, await readProblem(response))
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
@@ -37,4 +44,6 @@ function isProblem(body: unknown): body is ProblemDetail {
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
+  /** Réponse `204` attendue, sans corps. */
+  delete: (path: string, options?: Options) => request<undefined>('DELETE', path, undefined, options),
 }

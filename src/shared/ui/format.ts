@@ -1,14 +1,28 @@
+import type { Slot } from '../api/types'
+import { SLOT_LABELS } from './labels'
+
 const dateTime = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'short',
   timeStyle: 'short',
   timeZone: 'Europe/Paris',
 })
 
+const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })
+
 /** `2026-12-15` → `15/12/2026`, sans passer par Date (pas de décalage de fuseau). */
 export const formatDate = (isoDate: string) => isoDate.split('-').reverse().join('/')
 
+/** `2026-12-15` + `MORNING` → `15/12/2026 matin`. */
+export const formatSchedule = (isoDate: string, slot: Slot) => `${formatDate(isoDate)} ${SLOT_LABELS[slot]}`
+
 /** Instant ISO-8601 UTC → date et heure de Paris. */
 export const formatDateTime = (instant: string) => dateTime.format(new Date(instant))
+
+/** Instant ISO-8601 UTC → `14 h 05`, heure de Paris. */
+export const formatTime = (instant: string) => time.format(new Date(instant)).replace(':', ' h ')
+
+/** `après-midi` → `Après-midi`. */
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** `0612345678` → `06 12 34 56 78`. */
 export const formatPhone = (phone: string) => phone.replace(/(\d{2})(?=\d)/g, '$1 ')

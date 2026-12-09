@@ -1,5 +1,5 @@
 import type { InterventionStatus } from '../../../shared/api/types'
-import { ACTION_LABELS } from '../labels'
+import { ACTION_LABELS } from '../../../shared/ui/labels'
 
 interface Props {
   /** `allowedTransitions` tel que renvoyé par l'API, dans son ordre. */

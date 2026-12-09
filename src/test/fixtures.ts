@@ -1,23 +1,25 @@
-// Réponses simulées tirées des exemples du contrat (plan §5), sans champ inventé.
+// Réponses simulées tirées des exemples du contrat (docs/contrat-api.md, version 2), sans champ inventé.
 import type { Artisan, Page, ProblemDetail } from '../shared/api/types'
-import type { InterventionDetail, InterventionSummary } from '../features/interventions/types'
+import type { Hold, InterventionDetail, InterventionSummary } from '../features/interventions/types'
 
-export const artisan: Artisan = { id: 1, name: 'Atelier Martin', trade: 'CUISINE', phone: '0612345678', active: true }
+export const artisan: Artisan = { id: 1, name: 'Atelier Martin', trade: 'KITCHEN', phone: '0612345678', active: true }
 
 export const summary: InterventionSummary = {
   id: 3,
   reference: 'INT-2026-0003',
   customerName: 'Mme Durand',
   address: '12 rue des Lilas, 69003 Lyon',
-  trade: 'CUISINE',
+  trade: 'KITCHEN',
   status: 'SCHEDULED',
   scheduledDate: '2026-12-15',
+  slot: 'MORNING',
   artisan: { id: 1, name: 'Atelier Martin' },
   createdAt: '2026-12-01T09:30:00Z',
 }
 
 export const detail: InterventionDetail = {
   ...summary,
+  version: 4,
   allowedTransitions: ['IN_PROGRESS', 'TO_SCHEDULE', 'CANCELLED'],
   history: [{ from: 'TO_SCHEDULE', to: 'SCHEDULED', at: '2026-12-02T14:05:00Z' }],
 }
@@ -27,6 +29,7 @@ export const toSchedule: InterventionDetail = {
   ...detail,
   status: 'TO_SCHEDULE',
   scheduledDate: null,
+  slot: null,
   artisan: null,
   allowedTransitions: ['SCHEDULED', 'CANCELLED'],
   history: [],
@@ -50,3 +53,5 @@ export const problem = (status: number, code: string, detail: string, instance: 
   code,
   ...(errors && { errors }),
 })
+
+export const hold: Hold = { holdId: '7c0e1f0a-4a1e-4f0b-9a57-0c1d2e3f4a5b', expiresAt: '2026-12-09T09:05:00Z' }

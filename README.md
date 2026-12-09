@@ -26,5 +26,6 @@ bash scripts/check-harness.sh    # specs, critères d'acceptation, contrat
 ## Où lire
 
 - [AGENTS.md](AGENTS.md) : règles du dépôt, pour les humains et les agents (Copilot, OpenCode, Claude Code).
-- [specs/001-ecrans-pilotage/](specs/001-ecrans-pilotage/) : spec, plan (design, contrat consommé), tâches, suivi.
+- [docs/contrat-api.md](docs/contrat-api.md) : contrat API, copie identique de celui du back.
+- [specs/](specs/) : une spec par dossier (spec, plan, tâches, suivi) ; en cours : `002-rendez-vous-concurrence`.
 - [tasks/todo.md](tasks/todo.md) et [tasks/lessons.md](tasks/lessons.md).

@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime } from '../../../shared/ui/format'
+import { formatDateTime, formatSchedule } from '../../../shared/ui/format'
 import { TRADE_LABELS } from '../../../shared/ui/labels'
 import type { InterventionDetail } from '../types'
 
@@ -18,8 +18,10 @@ export function InterventionInfo({ intervention }: { intervention: InterventionD
         <dd>{TRADE_LABELS[intervention.trade]}</dd>
       </div>
       <div>
-        <dt>Date planifiée</dt>
-        <dd className="num">{intervention.scheduledDate ? formatDate(intervention.scheduledDate) : 'Non planifiée'}</dd>
+        <dt>Rendez-vous</dt>
+        <dd className="num">
+          {intervention.scheduledDate && intervention.slot ? formatSchedule(intervention.scheduledDate, intervention.slot) : <span className="absent">—</span>}
+        </dd>
       </div>
       <div>
         <dt>Artisan</dt>

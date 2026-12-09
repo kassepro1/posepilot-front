@@ -1,10 +1,14 @@
-// Types calqués sur le contrat (plan §5, 4.1 à 4.4). Aucun champ inventé.
+// Types calqués sur le contrat (docs/contrat-api.md, §1 et §2). Aucun champ inventé.
 
-export const TRADES = ['CUISINE', 'SALLE_DE_BAIN', 'MENUISERIE', 'REVETEMENT_SOL'] as const
+export const TRADES = ['KITCHEN', 'BATHROOM', 'CARPENTRY', 'FLOORING'] as const
 export type Trade = (typeof TRADES)[number]
 
 export const INTERVENTION_STATUSES = ['TO_SCHEDULE', 'SCHEDULED', 'IN_PROGRESS', 'DONE', 'CANCELLED'] as const
 export type InterventionStatus = (typeof INTERVENTION_STATUSES)[number]
+
+/** Demi-journée d'un rendez-vous. */
+export const SLOTS = ['MORNING', 'AFTERNOON'] as const
+export type Slot = (typeof SLOTS)[number]
 
 export interface Artisan {
   id: number

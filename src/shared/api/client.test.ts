@@ -39,4 +39,12 @@ describe('client d’API', () => {
 
     await expect(api.get('/api/v1/artisans')).rejects.toMatchObject({ status: 0, detail: NETWORK_ERROR })
   })
+
+  it('AC-20 — DELETE : une réponse 204 sans corps se résout sans erreur, avec keepalive transmis à fetch', async () => {
+    const server = mockApi({ 'DELETE /api/v1/interventions/3/holds/h1': new Response(null, { status: 204 }) })
+
+    await expect(api.delete('/api/v1/interventions/3/holds/h1', { keepalive: true })).resolves.toBeUndefined()
+    expect(server.to('DELETE /api/v1/interventions/3/holds/h1')).toHaveLength(1)
+    expect(vi.mocked(fetch).mock.calls[0]?.[1]).toMatchObject({ method: 'DELETE', keepalive: true })
+  })
 })

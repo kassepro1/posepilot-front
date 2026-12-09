@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
-import { formatDate } from '../../../shared/ui/format'
+import { formatSchedule } from '../../../shared/ui/format'
 import { TRADE_LABELS } from '../../../shared/ui/labels'
 import type { InterventionSummary } from '../types'
 
@@ -15,7 +15,7 @@ export function InterventionTable({ interventions }: { interventions: Interventi
             <th scope="col">Client</th>
             <th scope="col">Métier</th>
             <th scope="col">Statut</th>
-            <th scope="col">Date planifiée</th>
+            <th scope="col">Rendez-vous</th>
             <th scope="col">Artisan</th>
           </tr>
         </thead>
@@ -32,7 +32,7 @@ export function InterventionTable({ interventions }: { interventions: Interventi
               <td>
                 <StatusBadge status={intervention.status} />
               </td>
-              <td className="num">{intervention.scheduledDate ? formatDate(intervention.scheduledDate) : <Absent />}</td>
+              <td className="num">{intervention.scheduledDate && intervention.slot ? formatSchedule(intervention.scheduledDate, intervention.slot) : <Absent />}</td>
               <td>{intervention.artisan?.name ?? <Absent />}</td>
             </tr>
           ))}

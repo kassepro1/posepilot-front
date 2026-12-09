@@ -3,16 +3,20 @@ import { Link, useParams } from 'react-router'
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage'
 import { Loading } from '../../../shared/ui/Loading'
 import { StatusBadge } from '../../../shared/ui/StatusBadge'
-import { useChangeStatus, useIntervention } from '../api'
+import { isStaleVersion, useChangeStatus, useIntervention, useInterventionBusy, useReloadIntervention } from '../api'
 import { InterventionHistory } from '../components/InterventionHistory'
 import { InterventionInfo } from '../components/InterventionInfo'
 import { ScheduleForm } from '../components/ScheduleForm'
+import { StaleVersionNotice } from '../components/StaleVersionNotice'
 import { StatusActions } from '../components/StatusActions'
 
 export function InterventionDetailPage() {
   const { id = '' } = useParams()
   const intervention = useIntervention(id)
   const changeStatus = useChangeStatus(id)
+  // Transition ou planification en cours : toutes les actions sont désactivées.
+  const busy = useInterventionBusy(id)
+  const reload = useReloadIntervention(id)
   const [scheduleOpen, setScheduleOpen] = useState(false)
 
   if (intervention.isPending) return <Page><Loading>Chargement de l’intervention…</Loading></Page>
@@ -33,17 +37,22 @@ export function InterventionDetailPage() {
         </div>
         <StatusActions
           transitions={data.allowedTransitions}
-          busy={changeStatus.isPending}
+          busy={busy}
           scheduleOpen={scheduling}
           onTransition={(to) => {
+            if (busy) return // anti double soumission : Entrée ou double-clic avant le rendu
             setScheduleOpen(false)
-            changeStatus.mutate({ to })
+            changeStatus.mutate({ to, version: data.version })
           }}
           onOpenSchedule={() => { setScheduleOpen(true) }}
         />
       </header>
-      {changeStatus.isError && <ErrorMessage error={changeStatus.error} />}
-      {scheduling && <ScheduleForm interventionId={id} onClose={() => { setScheduleOpen(false) }} />}
+      {isStaleVersion(changeStatus.error) ? (
+        <StaleVersionNotice onReload={() => { changeStatus.reset(); void reload() }} />
+      ) : (
+        changeStatus.isError && <ErrorMessage error={changeStatus.error} />
+      )}
+      {scheduling && <ScheduleForm interventionId={id} version={data.version} onClose={() => { setScheduleOpen(false) }} />}
       <InterventionInfo intervention={data} />
       <InterventionHistory history={data.history} />
     </Page>

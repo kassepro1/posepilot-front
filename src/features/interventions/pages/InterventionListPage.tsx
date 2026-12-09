@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router'
+import { ApiError } from '../../../shared/api/ApiError'
 import { useArtisans } from '../../../shared/api/artisans'
 import { EmptyState } from '../../../shared/ui/EmptyState'
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage'
@@ -9,13 +10,18 @@ import { InterventionTable } from '../components/InterventionTable'
 import { Pagination } from '../components/Pagination'
 import { readListParams, writeListParams } from '../listParams'
 import type { InterventionListParams } from '../types'
+import { validateDateRange } from '../validation'
 
 export function InterventionListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const params = readListParams(searchParams)
-  const interventions = useInterventions(params)
+  // Intervalle invalide : message sous « Au » et aucun appel tant qu'il n'est pas corrigé.
+  const rangeError = validateDateRange(params)
+  const interventions = useInterventions(params, !rangeError)
   const artisans = useArtisans()
   const navigate = (next: InterventionListParams) => { setSearchParams(writeListParams(next)) }
+  const serverError = (field: string) => (interventions.error instanceof ApiError ? interventions.error.fieldError(field) : undefined)
+  const filtered = Boolean(params.status || params.artisanId || params.q || params.dateFrom || params.dateTo)
 
   return (
     <>
@@ -23,8 +29,13 @@ export function InterventionListPage() {
       <header className="page-header">
         <h1>Interventions</h1>
       </header>
-      <InterventionFilters params={params} artisans={artisans.data ?? []} onChange={navigate} />
-      {interventions.isPending ? (
+      <InterventionFilters
+        params={params}
+        artisans={artisans.data ?? []}
+        errors={{ q: serverError('q'), dateFrom: serverError('dateFrom'), dateTo: rangeError ?? serverError('dateTo') }}
+        onChange={navigate}
+      />
+      {rangeError ? null : interventions.isPending ? (
         <Loading>Chargement des interventions…</Loading>
       ) : interventions.isError ? (
         <ErrorMessage error={interventions.error} />
@@ -32,7 +43,7 @@ export function InterventionListPage() {
         <>
           {interventions.data.content.length === 0 ? (
             <EmptyState>
-              {params.status || params.artisanId
+              {filtered
                 ? 'Aucune intervention ne correspond à ces filtres.'
                 : 'Aucune intervention pour le moment.'}
             </EmptyState>
