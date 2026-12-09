@@ -40,3 +40,15 @@ export interface ProblemDetail {
   code: string
   errors?: FieldError[]
 }
+
+export const ROLES = ['ADMIN', 'STORE', 'ARTISAN', 'CUSTOMER'] as const
+export type Role = (typeof ROLES)[number]
+
+/** Réponse de E10 (spec 004) : qui est connecté, et les rôles que l'API lui reconnaît. */
+export interface Me {
+  sub: string
+  name: string
+  roles: Role[]
+  artisanId: number | null
+  customerId: number | null
+}

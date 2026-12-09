@@ -1,7 +1,9 @@
 import { ApiError, NETWORK_ERROR } from './ApiError'
+import { getAccessToken, sessionLost } from '../auth/session'
 import type { ProblemDetail } from './types'
 
 // Seul fichier du dépôt qui appelle fetch. URL toujours relative : /api/v1/...
+// Joint le jeton d'accès courant (en mémoire) ; un `401` ferme la session et n'est jamais rejoué.
 
 type Method = 'GET' | 'POST' | 'DELETE'
 
@@ -11,17 +13,22 @@ interface Options {
 }
 
 async function request<T>(method: Method, path: string, body?: unknown, options: Options = {}): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const token = getAccessToken()
+  if (token !== null) headers.Authorization = `Bearer ${token}`
   let response: Response
   try {
     response = await fetch(path, {
       method,
-      headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       keepalive: options.keepalive,
     })
   } catch {
     throw new ApiError(0, undefined, NETWORK_ERROR)
   }
+  if (response.status === 401) sessionLost()
   if (!response.ok) throw new ApiError(response.status, await readProblem(response))
   if (response.status === 204) return undefined as T
   return (await response.json()) as T

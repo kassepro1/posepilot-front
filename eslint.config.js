@@ -7,7 +7,7 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage']),
+  globalIgnores(['dist', 'coverage', 'playwright-report', 'test-results']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -32,7 +32,11 @@ export default defineConfig([
         'error',
         { object: 'localStorage', message: 'Aucun secret ni jeton dans le stockage du navigateur.' },
         { object: 'sessionStorage', message: 'Aucun secret ni jeton dans le stockage du navigateur.' },
+        { object: 'window', property: 'localStorage', message: 'Aucun secret ni jeton dans le stockage du navigateur.' },
+        { object: 'window', property: 'sessionStorage', message: 'Seule exception : l’état du flux OIDC, dans src/shared/auth/oidc.ts.' },
       ],
+      // Le stockage passé tel quel (ex. `{ store: sessionStorage }`) n'est pas un accès de propriété : interdit aussi.
+      'no-restricted-globals': ['error', 'localStorage', 'sessionStorage'],
     },
   },
   {

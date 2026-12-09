@@ -24,6 +24,7 @@ français (code et identifiants en anglais, interface en français).
 | Tout lancer (base, API, front) | `docker compose up --build` depuis `../posepilot-api` → `http://localhost:3000` |
 | Dev avec connexion (spec 004) | `docker compose up -d postgres keycloak kafka` depuis `../posepilot-api`, API lancée, puis `npm run dev` (`http://localhost:5173`) ; Keycloak sur `http://localhost:8081` ; réglages publics `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID` (`.env.example`) |
 | Harnais | `bash scripts/check-harness.sh` |
+| E2E (spec 004) | pile : `docker compose -p posepilot-e2e --env-file .env.example up -d --build --wait` depuis `../posepilot-api` ; puis ici `set -a; . ../posepilot-api/.env.example; set +a; npm run e2e` ; arrêt : `down -v` sur le même projet |
 
 ## 3. Architecture et conventions
 
@@ -88,10 +89,11 @@ Chaque règle dit qui la vérifie. Une règle sans vérification ne compte pas.
 | Règle | Vérifiée par |
 |---|---|
 | Aucun `dangerouslySetInnerHTML`, aucun `eval`, `new Function` ni chaîne passée à `setTimeout` | ESLint (`react/no-danger`, `no-eval`, `no-new-func`, `@typescript-eslint/no-implied-eval`) |
+| Aucun accès à `localStorage` / `sessionStorage`, ni direct, ni par `window.`, ni passé en valeur | ESLint (`no-restricted-properties`, `no-restricted-globals`) ; exception unique d'une ligne dans `src/shared/auth/oidc.ts` |
 | Toute donnée de l'API s'affiche comme du texte (JSX échappe) | test « Sécurité — un nom de client contenant du HTML… » (liste des interventions) |
 | Les paramètres d'URL (filtres, recherche, dates, page) passent par une liste blanche (enums du contrat, entiers, dates réelles, texte borné) avant tout usage | `listParams.ts` et ses tests (AC-02, AC-23, AC-24) |
 | Aucun secret ni jeton dans le code, le bundle, `localStorage` ou `sessionStorage` (à partir de la spec 004 : jetons en mémoire ; §4 quinquies pour la seule exception, l'état transitoire du flux OIDC) | ESLint (`no-restricted-properties` sur les deux stockages), gitleaks en CI |
-| Seules des variables `VITE_*` peuvent être lues côté client, et elles sont **publiques** (recopiées dans le bundle) : jamais de secret dedans. Aucune n'est utilisée aujourd'hui | revue ; Vite n'expose rien d'autre |
+| Seules des variables `VITE_*` peuvent être lues côté client, et elles sont **publiques** (recopiées dans le bundle) : jamais de secret dedans. Seules `VITE_OIDC_AUTHORITY` et `VITE_OIDC_CLIENT_ID` existent (spec 004, `.env.example`) | revue ; Vite n'expose rien d'autre ; AC-35 (aucun `client_secret` dans `src/`) |
 | Un message d'erreur affiché vient de `ProblemDetail.detail` ou d'un message générique, jamais d'une trace | `ErrorMessage` et `client.test.ts` (AC-13) |
 | nginx : CSP stricte tout en `'self'` (fonte auto-hébergée via `@fontsource`), `nosniff`, `Referrer-Policy`, `X-Frame-Options DENY` + `frame-ancestors 'none'`, `Permissions-Policy`, `server_tokens off`, processus non-root | [nginx.conf](nginx.conf), [Dockerfile](Dockerfile) (`USER nginx`), contrôle `curl -I` noté dans le suivi |
 | Styles d'Emotion (MUI) : `style-src 'self' 'nonce-$request_id'`, nonce tiré par nginx à chaque requête et écrit par `sub_filter` dans `<meta property="csp-nonce">`, lu par le cache Emotion. **Jamais** de mot-clé `unsafe-*` | `csp.test.ts` (AC-31), `emotionCache.test.tsx` (AC-30), contrôle `curl` dans le [suivi 003](specs/003-material-ui/tracking.md) |
@@ -157,6 +159,28 @@ Vocabulaire et matrice : [contrat §6](docs/contrat-api.md). Les `AC-xx` sont ce
 | **Kafka est invisible du front** : il ne connaît que E36 à E38 ; un type de notification inconnu s'affiche quand même | spec 009, AC-74 |
 | **Aucun indicateur n'est calculé ici** : le tableau de bord et le planning affichent `Dashboard` et `Planning` tels que reçus ; l'état d'une demi-journée est `state` | spec 010, AC-75, AC-78 |
 
+## 4 septies. OWASP Top 10 (2021) et risques du client
+
+Ce que le front peut tenir lui-même ; le reste est à l'API (cloisonnement, IDOR, contenu des journaux).
+**Chaque mesure est prouvée par un contrôle automatique** (test Vitest, ESLint, script de build, CI) ;
+une ligne sans preuve automatique, ou qui dit « non couvert », fait échouer `check-harness.sh` (contrôle 6).
+Le comportement dans un vrai navigateur contre la vraie pile (Keycloak, API, nginx) est prouvé par la
+suite E2E Playwright [e2e/securite.e2e.ts](e2e/securite.e2e.ts) (job CI `e2e`), citée « E2E n » ci-dessous.
+
+| Risque | Règle du front | Prouvé par |
+|---|---|---|
+| A03 Injection — XSS | Aucun `dangerouslySetInnerHTML` ni `eval` ; toute donnée s'affiche en texte (JSX) ; CSP `script-src 'self'`, styles par nonce, jamais `unsafe-*` | ESLint `react/no-danger`, `no-eval`, `no-new-func` (CI) ; test « Sécurité — un nom de client contenant du HTML… » ; AC-30, AC-31, AC-41 (`csp.test.ts`, `emotionCache.test.tsx`) |
+| A07 Authentification — vol de jeton | Jetons en mémoire seulement ; l'état du flux (sans jeton) en `sessionStorage`, un seul fichier ; `401` : session fermée, pas de rejeu ni de boucle | AC-35 (`oidc.test.ts` : stockages vides après connexion), ESLint `no-restricted-properties` / `no-restricted-globals`, AC-36 ; E2E 4 (session révoquée), E2E 8 (aucun jeton en stockage ni en cookie) |
+| A02 / A05 — secret dans le bundle | Client public, PKCE, aucun `client_secret` ; `VITE_*` publiques seulement | AC-35 (réglages sans secret, test de source sur `src/`), gitleaks en CI |
+| A01 Contrôle d'accès — redirections | `redirect_uri` et `post_logout_redirect_uri` dérivés de l'origine, acceptés par Keycloak seulement s'ils figurent dans les URI enregistrées du client ; `returnTo` interne en liste blanche (pas de redirection ouverte) ; retour en erreur sans détail | AC-35 (réglages), AC-34 (`safeReturnTo`, retour en erreur) ; URI enregistrées : test du fichier de realm côté API (AC-46 de l'API) ; essai navigateur contre le vrai Keycloak : E2E 1 (code + PKCE S256) et E2E 5 (retour de déconnexion) |
+| A01 Contrôle d'accès — droits, IDOR | Aucune décision de droit : menus selon `Me.roles`, actions selon `allowedTransitions` ; une URL saisie à la main affiche le refus (`403`, `404`) de l'API | AC-38, AC-39 (test de source : aucun rôle dans `src/features`), AC-37 ; cloisonnement : tests de l'API (contrat §6.4) ; E2E 2 (404 d'une intervention d'un autre), E2E 3 (403) |
+| A05 Configuration — en-têtes, clickjacking | CSP stricte, `frame-ancestors 'none'`, `X-Frame-Options DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `server_tokens off`, nginx non-root ; en-têtes au seul niveau du serveur, donc aussi sur les `429` | AC-41 (`csp.test.ts` : en-têtes, `server_tokens`, `USER nginx`), AC-81 |
+| A04 Conception — abus, rafales | Limitation de débit de `/api/` par nginx (§6.7) ; `429` affiché, jamais relancé ; aucun `4xx` retenté | AC-81 (`csp.test.ts`, `auth.test.tsx`, `queryClient.test.ts`) ; E2E 7 (rafale réelle, `detail` affiché, pas de relance) |
+| A06 Composants vulnérables | Une dépendance ajoutée par besoin réel ; `package-lock.json` et `npm ci` | `npm audit --audit-level=high` en CI |
+| A08 Intégrité | SRI `sha384` + `crossorigin` sur chaque script et feuille de style de `index.html` ; tout servi depuis `'self'` | `scripts/sri.mjs --check` dans `npm run build` (CI, image Docker), AC-82 ; E2E 6 (ressources chargées avec `integrity`) |
+| A09 Journalisation | Violations CSP envoyées à E41 (`report-uri`) ; `X-Request-Id` transmis à l'API pour corréler ses journaux de sécurité ; aucun jeton ni donnée dans les URL journalisées | AC-82 (`csp.test.ts`) ; contenu des journaux : tests de l'API (contrat §6.8) |
+| A10 SSRF | Sans objet côté serveur ; le navigateur ne joint que `'self'` et l'origine de Keycloak | AC-41 (`connect-src`) |
+
 ## 5. Workflow spec-driven (obligatoire)
 
 Déroulé détaillé : [.claude/skills/spec-to-feature/SKILL.md](.claude/skills/spec-to-feature/SKILL.md)
@@ -189,7 +213,7 @@ Dernière spec livrée : [003](specs/003-material-ui/spec.md)
 ([plan](specs/003-material-ui/plan.md), [suivi](specs/003-material-ui/tracking.md)) ; avant elle
 [001](specs/001-ecrans-pilotage/spec.md) ([plan](specs/001-ecrans-pilotage/plan.md) : architecture) et
 [002](specs/002-rendez-vous-concurrence/spec.md) ([suivi](specs/002-rendez-vous-concurrence/tracking.md)).
-**Prochaine spec, à faire, en attente de validation** : [004](specs/004-securite-roles/spec.md) ·
+**Spec en cours (à coder)** : [004](specs/004-securite-roles/spec.md) ·
 [plan](specs/004-securite-roles/plan.md) · [tâches](specs/004-securite-roles/tasks.md) ·
 [suivi](specs/004-securite-roles/tracking.md). Puis
 [005](specs/005-clients-interventions/spec.md), [006](specs/006-intervenants-onboarding/spec.md),

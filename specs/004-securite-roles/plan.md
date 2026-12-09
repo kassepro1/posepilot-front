@@ -126,4 +126,53 @@ que ces deux fichiers ; le vérifier **avant** d'écrire le premier test de la s
 
 ### Écarts au plan
 
-(à remplir pendant l'implémentation)
+Décidés pendant l'implémentation (2026-12-09) :
+
+1. **Garde de session dans `Layout`, pas dans un loader `requireSession`** (§4). Un loader sur la
+   route racine rend le premier rendu asynchrone : 5 tests de la 001 (état « chargement » lu tout de
+   suite après le rendu) passaient au rouge. Le composant rend `<Navigate to="/login?returnTo=…">`
+   avant tout enfant : rien n'est rendu ni appelé sans session (AC-34). Le retour de Keycloak et la
+   déconnexion restent dans des loaders (piège §8.2).
+2. **« Se déconnecter » est un lien vers `/logout`** (route à loader) et non un bouton du `Layout`.
+   Raison : le test AC-06 « aucune action » vérifie qu'aucun `button` n'est rendu ; un bouton dans la
+   barre l'aurait cassé sans qu'on puisse l'adapter sans l'affaiblir. La déconnexion vide le cache par
+   `onSessionEnd` (branché par `connectSession`, `routes.tsx`) et appelle
+   `signoutRedirect({ redirectMethod: 'replace' })` : l'écran quitté ne reste pas dans l'historique.
+3. **`getAccessToken()` synchrone**, pas `await` (§4) : variable de module tenue par les événements
+   `userLoaded` / `userUnloaded` de la bibliothèque (piège §8.3, `keepalive`).
+4. **Pas de `src/test/render.tsx` + `api.ts` seulement** (§7) : un faux de `oidc.ts`
+   (`src/test/oidc.ts`), installé pour tous les tests par `vi.mock` dans `setup.ts` ; `oidc.test.ts`
+   lit la vraie configuration (`vi.unmock`). Le helper garde son nom `renderAt` (options `me`,
+   `session`). Un seul test existant modifié : AC-14 compte une tabulation de plus (le lien
+   « Se déconnecter » est dans la barre, avant les filtres) — même assertion, ordre de tabulation réel.
+5. **ESLint renforcé** : `no-restricted-globals` (`localStorage`, `sessionStorage` passés en valeur)
+   et `window.localStorage` / `window.sessionStorage` ; l'ancienne règle ne voyait que
+   `sessionStorage.x`.
+6. **`.env.example` hors du test de source AC-35** : Vite refuse de servir un fichier `.env*` au test
+   (`Denied ID`) ; gitleaks le couvre.
+7. **Ajout demandé par Momar (2026-12-09)** : limitation de débit de `/api/` par nginx (contrat §6.7,
+   AC-81) et section OWASP de `AGENTS.md` (§4 septies). `Retry-After` est posé au niveau du serveur
+   par une `map` sur `$status` (valeur vide = en-tête absent) pour que la location `@rate_limited`
+   n'ait aucun `add_header` et hérite de la CSP à nonce et des autres en-têtes. `instance` du `429` :
+   le chemin s'il ne contient que des caractères sûrs pour du JSON, sinon `/api/`.
+8. **Second ajout demandé par Momar (2026-12-09)** : SRI, rapports CSP, corrélation (AC-82), matrice OWASP
+   sans « non couvert » gardée par `check-harness.sh` (contrôle 6).
+   - SRI : `scripts/sri.mjs`, appelé par `npm run build` (pose, puis `--check` qui recalcule et échoue).
+     Les fontes chargées par la feuille de style ne peuvent pas porter d'`integrity` (limite du HTML) :
+     la feuille qui les nomme, elle, est vérifiée.
+   - **`report-to` écarté** : avec `report-to`, Chromium ignore `report-uri` et n'a envoyé aucun rapport
+     sur l'origine HTTP de démonstration (60 s d'attente) ; sans lui, le rapport arrive sur E41 en moins de
+     2 s (suivi P9). À rajouter avec HTTPS, en gardant `report-uri`.
+   - `X-Request-Id: $request_id` posé par nginx vers l'API (contrat §6.8). Ce n'est pas le nonce de la page :
+     chaque requête a son propre `$request_id`.
+9. **Suite E2E (T19)** : Playwright 1.65.2 (épinglé), Chromium, un worker, `e2e/securite.e2e.ts`, config
+   `playwright.config.ts`, types `tsconfig.e2e.json`, job CI `e2e`. Elle a trouvé trois défauts que les tests
+   unitaires ne pouvaient pas voir, corrigés et gardés par un test unitaire chacun :
+   - `main.tsx` n'appelait pas `connectSession` : en production, un `401` ou un renouvellement refusé fermait
+     la session sans retour sur /login ni vidage du cache (le helper de test, lui, branchait). Garde : AC-36,
+     test de source sur `main.tsx`.
+   - `post_logout_redirect_uri` valait `<origine>/login`, absent des URI enregistrées du client Keycloak
+     (`http://localhost:3000/`) : Keycloak refusait la déconnexion. Désormais `<origine>/` (sans session, la
+     racine mène à /login). Garde : AC-35 (`oidc.test.ts`), E2E 5.
+   - Routes à loader sans `hydrateFallbackElement` : avertissement de React Router en console au retour de
+     Keycloak. Garde : AC-34 (`auth.test.tsx`), E2E 6.

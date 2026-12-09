@@ -1,5 +1,5 @@
-// Réponses simulées tirées des exemples du contrat (docs/contrat-api.md, version 2), sans champ inventé.
-import type { Artisan, Page, ProblemDetail } from '../shared/api/types'
+// Réponses simulées tirées des exemples du contrat (docs/contrat-api.md, version 3), sans champ inventé.
+import type { Artisan, Me, Page, ProblemDetail } from '../shared/api/types'
 import type { Hold, InterventionDetail, InterventionSummary } from '../features/interventions/types'
 
 export const artisan: Artisan = { id: 1, name: 'Atelier Martin', trade: 'KITCHEN', phone: '0612345678', active: true }
@@ -54,4 +54,13 @@ export const problem = (status: number, code: string, detail: string, instance: 
   ...(errors && { errors }),
 })
 
-export const hold: Hold = { holdId: '7c0e1f0a-4a1e-4f0b-9a57-0c1d2e3f4a5b', expiresAt: '2026-12-09T09:05:00Z' }
+export const hold: Hold = { holdId: '7c0e1f0a-4a1e-4f0b-9a57-0c1d2e3f4a5b', expiresAt: '2026-12-09T09:05:00Z', heldBy: 'Camille Dupont' }
+
+/** E10 par rôle (contrat §2 `Me`, comptes de démonstration du realm). */
+export const me = {
+  ADMIN: { sub: '00000000-0000-4000-8000-000000000001', name: 'Administrateur', roles: ['ADMIN'], artisanId: null, customerId: null },
+  STORE: { sub: '00000000-0000-4000-8000-000000000002', name: 'Camille Dupont', roles: ['STORE'], artisanId: null, customerId: null },
+  ARTISAN: { sub: '00000000-0000-4000-8000-000000000003', name: 'Atelier Martin', roles: ['ARTISAN'], artisanId: 1, customerId: null },
+  CUSTOMER: { sub: '00000000-0000-4000-8000-000000000005', name: 'Mme Durand', roles: ['CUSTOMER'], artisanId: null, customerId: null },
+  NONE: { sub: '00000000-0000-4000-8000-000000000009', name: 'Sans rôle', roles: [], artisanId: null, customerId: null },
+} satisfies Record<string, Me>

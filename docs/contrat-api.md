@@ -304,6 +304,7 @@ Les rôles autorisés et le cloisonnement de chaque endpoint sont dans la matric
 | E38 | `POST /api/v1/notifications/{id}/read` | `204` sans corps | 009 |
 | E39 | `GET /api/v1/dashboard` | `200` `Dashboard` | 010 |
 | E40 | `GET /api/v1/planning` | `200` `Planning` | 010 |
+| E41 | `POST /api/v1/csp-reports` | `204` sans corps | 004 |
 
 **Ordre commun des vérifications (spec 004).** Sur tout endpoint, avant les vérifications
 propres à l'endpoint : jeton absent, expiré ou invalide → `401 UNAUTHENTICATED` ; rôle non
@@ -653,6 +654,7 @@ ou d'un `403` est générique : il ne dit ni pourquoi le jeton est refusé, ni q
 | `UNAUTHENTICATED` | 401 | jeton absent, expiré, mal signé, d'un autre émetteur ou d'une autre audience | 004 |
 | `FORBIDDEN` | 403 | rôle non autorisé pour l'endpoint, ou action réservée à un autre rôle (E3, étape 3) | 004 |
 | `NOT_FOUND` | 404 | ressource inconnue **ou hors du périmètre de l'appelant**, route inconnue | 001 |
+| `RATE_LIMITED` | 429 | trop de requêtes depuis la même adresse (§6.7) ; en-tête `Retry-After` ; produit par nginx, jamais par l'API | 004 |
 | `TRANSITION_NOT_ALLOWED` | 409 | transition absente du tableau des transitions | 001 |
 | `ARTISAN_INACTIVE` | 409 | artisan non planifiable : inactif, ou onboarding pas `ACTIVE` | 001 |
 | `ARTISAN_TRADE_MISMATCH` | 409 | métier de l'intervention non déclaré par l'artisan | 001 |
@@ -807,6 +809,7 @@ seulement (§6.4), `404` sur celles d'un autre. ✖ : `403 FORBIDDEN`.
 | E36, E37, E38 notifications | ✔ | ✔ | soi | soi | 009 |
 | E39 tableau de bord | ✔ | ✔ | ✖ | ✖ | 010 |
 | E40 planning | ✔ | ✔ | soi (sa ligne) | ✖ | 010 |
+| E41 rapport de violation CSP | public, sans jeton (§6.8) | public | public | public | 004 |
 
 Un compte qui porte plusieurs rôles reçoit l'union des droits ; son périmètre est le plus
 large de ceux de ses rôles. `ADMIN` et `STORE` ont aujourd'hui les mêmes droits sur l'API :
@@ -830,6 +833,13 @@ E31) : un client sans compte ne bloque pas la planification.
 - Une liste ne contient jamais la ressource d'un autre ; un filtre ne permet pas d'élargir
   son périmètre.
 - Un compte sans fiche liée n'a aucune ressource : listes vides, `404` ailleurs.
+
+- **IDOR** : le périmètre est appliqué **dans la requête** (clause sur le `sub` de l'appelant),
+  jamais par un contrôle après lecture. Tout endpoint qui prend un identifiant de ressource a un
+  test par rôle limité qui vise la ressource d'un autre et attend `404`. Un identifiant envoyé
+  dans le corps (`artisanId`, `customerId`, `interventionId`…) est contrôlé comme celui du chemin.
+  L'ordre du §3 s'applique : un rôle que la matrice refuse reçoit `403` avant tout contrôle de
+  périmètre ; le `404` de périmètre ne concerne que les endpoints où la matrice dit « soi ».
 
 ### 6.5 Onboarding d'un intervenant (spec 006)
 
@@ -870,6 +880,40 @@ d'administration de Keycloak.
 14 chiffres. Clé de Luhn : en partant de la droite, un chiffre sur deux (le 2ᵉ, le 4ᵉ…) est
 doublé, et 9 lui est retiré s'il dépasse 9 ; la somme des 14 valeurs est un multiple de 10.
 Exemples valides : `81234567600017`, `79865432300012`. Exemple invalide : `81234567600018`.
+
+### 6.7 Limitation de débit (spec 004)
+
+Appliquée par nginx, seule entrée publique (l'API n'écoute que sur `127.0.0.1`), par adresse IP :
+
+| Zone | Requêtes visées | Débit | Rafale |
+|---|---|---|---|
+| `api_read` | `GET` sous `/api/` | 20 par seconde | 40 |
+| `api_write` | `POST`, `PUT`, `PATCH`, `DELETE` sous `/api/` | 5 par seconde | 10 |
+
+Au-delà : `429 RATE_LIMITED`, corps `application/problem+json` conforme au §4, en-tête
+`Retry-After: 1`. Keycloak protège la connexion par sa détection de force brute (compte
+bloqué temporairement après 5 échecs). Le front affiche le `detail` et ne relance pas
+automatiquement une requête refusée en `429`.
+
+### 6.8 Journalisation de sécurité (spec 004)
+
+L'API écrit un événement de sécurité structuré (JSON, une ligne, logger `SECURITY`) pour :
+`401`, `403`, `404` sur une ressource hors périmètre (distingué de l'inexistant dans le journal
+seulement, jamais dans la réponse), `409 STALE_VERSION`, liaison de compte (spec 006) et rapport
+de violation CSP. Champs : `event`, `timestamp`, `sub` (absent si pas de jeton), `method`,
+`path`, `status`, `code`, `correlationId` (en-tête `X-Request-Id` posé par nginx, sinon généré).
+Valeurs de `event` : `UNAUTHENTICATED`, `FORBIDDEN`, `OUT_OF_SCOPE` (le `404` hors périmètre),
+`STALE_VERSION`, `ACCOUNT_LINKED` (spec 006), `CSP_VIOLATION`.
+**Jamais** : jeton, en-tête `Authorization`, corps de requête, mot de passe, donnée personnelle
+du client (nom, e-mail, téléphone, adresse). Les valeurs journalisées sont nettoyées des retours
+à la ligne (injection de journal).
+
+**E41 — rapport de violation CSP.** Destination de la directive `report-uri` de la CSP du
+front. Public (le navigateur l'envoie sans jeton), types acceptés `application/csp-report` et
+`application/reports+json`, corps de 8 Kio au plus (au-delà : `413`, `code` `VALIDATION_ERROR`), limité par la zone
+`api_write` (§6.7). Réponse `204`, même pour un rapport mal formé (rien à renvoyer au
+navigateur) ; le rapport est journalisé en événement `CSP_VIOLATION` avec `blocked-uri`,
+`violated-directive` et `document-uri` tronqués à 200 caractères.
 
 ## 7. Devis (spec 007)
 
@@ -998,6 +1042,8 @@ devis, d'un client ou d'un artisan.
 |---|---|---|
 | Authentification | aucune | jeton porteur OIDC obligatoire, `401 UNAUTHENTICATED`, `403 FORBIDDEN` (§6) |
 | Rôles et cloisonnement | — | 4 rôles, matrice (§6.3), `404` pour la ressource d'un autre (§6.4) |
+| Limitation de débit | aucune | `429 RATE_LIMITED` par nginx, par IP, lecture et écriture (§6.7) |
+| Journalisation de sécurité | aucune | événements `SECURITY` structurés, E41 rapports CSP (§6.8) |
 | `Hold` | `holdId`, `expiresAt` | + `heldBy` |
 | `InterventionDetail` | — | `allowedTransitions` selon l'appelant ; + `schedulable`, `quote` |
 | `InterventionSummary` | `customerName` | + `customerId` (le client devient une fiche) |

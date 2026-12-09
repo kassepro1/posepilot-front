@@ -49,6 +49,8 @@ export interface ScheduleRequest extends HoldRequest {
 export interface Hold {
   holdId: string
   expiresAt: string
+  /** Nom du collaborateur qui a posé le hold (spec 004). */
+  heldBy: string
 }
 
 /** Filtres et page de la liste, tels que lus dans l'URL (déjà validés). */

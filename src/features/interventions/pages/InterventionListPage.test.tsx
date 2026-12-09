@@ -106,8 +106,8 @@ describe('Liste des interventions', () => {
     expect(screen.getByLabelText('Artisan').tagName).toBe('SELECT')
     expect(within(screen.getByRole('table')).getByText('Planifiée')).toHaveClass('MuiChip-label')
 
-    // lien d'évitement, Interventions, Artisans, Rechercher, Statut, Artisan, Du, Au, puis la première ligne
-    for (let i = 0; i < 9; i++) await user.tab()
+    // lien d'évitement, Interventions, Artisans, Se déconnecter (spec 004), Rechercher, Statut, Artisan, Du, Au, puis la première ligne
+    for (let i = 0; i < 10; i++) await user.tab()
     expect(screen.getByRole('link', { name: 'INT-2026-0003' })).toHaveFocus()
   })
 

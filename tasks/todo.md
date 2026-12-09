@@ -30,7 +30,7 @@ chaque dépôt.
 - [x] `AGENTS.md` : §2, §4 quinquies (connexion, rôles, droits), §4 sexies, §5 (règles 7 et 8)
 - [x] Harnais : spec « à faire » signalée, essayé dans les deux sens ; vert
 - [ ] **Validation de Momar** : les specs, et les six décisions ⚠ ci-dessous
-- [ ] 004 → 010, dans l'ordre
+- [ ] 004 → 010, dans l'ordre (004 codée et prouvée de bout en bout ; statut « livrée » à poser après revue)
 
 ### Décisions tranchées par l'architecte (2026-12-09)
 
@@ -106,6 +106,14 @@ Limite connue, dite telle quelle : du code écrit **sans** test qui cite un AC e
 cochée échappe à ce contrôle ; il n'échappe ni à la revue ni à la définition du « fini ».
 
 ## En cours
+
+- [ ] **Spec 004 — Connexion OIDC, rôles, limitation de débit** (`specs/004-securite-roles/`), statut « à coder »
+  - [x] `oidc-client-ts` 3.5.0, jetons en mémoire, `/login`, `/auth/callback`, `/logout`, en-tête `Authorization`, `401` / `403` (2026-12-09)
+  - [x] Menu selon `Me.roles` (E10), actions selon l'API ; CSP `connect-src` Keycloak ; AC-34 à AC-42
+  - [x] Ajout demandé par Momar : limitation de débit nginx + `429` (AC-81), `AGENTS.md` §4 septies (OWASP)
+  - [x] 118 tests, lint, typecheck, build, audit, harnais, image Docker (CSP, rafale `429`) — suivi P5 à P7
+  - [x] Second ajout : SRI au build, `report-uri` vers E41, `X-Request-Id`, matrice OWASP sans « non couvert » (harnais, contrôle 6) — AC-82, 122 tests
+  - [x] T19 : suite E2E Playwright `e2e/` (8 tests) contre la vraie pile, job CI `e2e` ; couvre T11 ; 3 défauts trouvés et corrigés (L12)
 
 - [ ] **Spec 003 — Passage à Material UI et CSP à nonce** (`specs/003-material-ui/`)
   - [x] Spec (AC-30 à AC-33), plan, tâches, suivi ; MUI 9.6.0 + Emotion installés (2026-12-09)

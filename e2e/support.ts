@@ -1,0 +1,78 @@
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
+
+// Outils de la suite E2E. Les mots de passe viennent de l'environnement (../posepilot-api/.env.example,
+// chargé par le script qui lance la suite) : aucun secret dans le dépôt.
+
+export const KEYCLOAK = process.env.E2E_KEYCLOAK_URL ?? 'http://localhost:8081'
+
+function env(name: string): string {
+  const value = process.env[name]
+  if (!value) throw new Error(`${name} absent : lancer la suite avec les variables de ../posepilot-api/.env.example`)
+  return value
+}
+
+/** Comptes de démonstration du realm (plan API 004 §3). Jamais de mot de passe faux : Keycloak bloque après 2 échecs rapides. */
+export const ACCOUNTS = {
+  admin: { name: 'Alice Admin', role: 'Administrateur', sub: '00000000-0000-4000-8000-000000000001' },
+  camille: { name: 'Camille Dupont', role: 'Magasin', sub: '00000000-0000-4000-8000-000000000002' },
+  martin: { name: 'Paul Martin', role: 'Intervenant', sub: '00000000-0000-4000-8000-000000000003' },
+  bernard: { name: 'Luc Bernard', role: 'Intervenant', sub: '00000000-0000-4000-8000-000000000004' },
+  durand: { name: 'Claire Durand', role: 'Client', sub: '00000000-0000-4000-8000-000000000005' },
+  lambert: { name: 'Marc Lambert', role: 'Client', sub: '00000000-0000-4000-8000-000000000006' },
+  nouveau: { name: 'Nina Nouveau', role: 'Intervenant', sub: '00000000-0000-4000-8000-000000000007' },
+} as const
+export type Username = keyof typeof ACCOUNTS
+
+/** Connexion réelle : /login → « Se connecter » → formulaire Keycloak → retour sur l'application. */
+export async function login(page: Page, username: Username, path = '/') {
+  await page.goto(path)
+  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await page.waitForURL(`${KEYCLOAK}/**`)
+  await page.locator('#username').fill(username)
+  await page.locator('#password').fill(env('POSEPILOT_DEMO_PASSWORD'))
+  await page.locator('#kc-login').click()
+  await page.waitForURL((url) => url.origin !== KEYCLOAK && !url.pathname.startsWith('/auth/callback'))
+  await expect(page.getByTestId('user-name')).toHaveText(ACCOUNTS[username].name)
+}
+
+/** Entrées de la navigation principale, dans l'ordre. */
+export const navEntries = (page: Page) => page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link').allTextContents()
+
+/** Ferme toutes les sessions Keycloak d'un compte (API d'administration, compte d'amorçage du realm master). */
+export async function revokeSessions(request: APIRequestContext, username: Username) {
+  const token = await request.post(`${KEYCLOAK}/realms/master/protocol/openid-connect/token`, {
+    form: { grant_type: 'password', client_id: 'admin-cli', username: env('KC_BOOTSTRAP_ADMIN_USERNAME'), password: env('KC_BOOTSTRAP_ADMIN_PASSWORD') },
+  })
+  expect(token.ok()).toBe(true)
+  const { access_token } = (await token.json()) as { access_token: string }
+  const logout = await request.post(`${KEYCLOAK}/admin/realms/posepilot/users/${ACCOUNTS[username].sub}/logout`, {
+    headers: { Authorization: `Bearer ${access_token}` },
+  })
+  expect(logout.status()).toBe(204)
+}
+
+/**
+ * Relève, sur les pages de l'application seulement, les erreurs de console, les exceptions et les
+ * violations de CSP (événement `securitypolicyviolation`, posé avant tout script de la page).
+ */
+export async function watchProblems(page: Page, appOrigin: string) {
+  const problems: string[] = []
+  await page.addInitScript((origin) => {
+    if (location.origin !== origin) return
+    document.addEventListener('securitypolicyviolation', (event) => {
+      console.error(`CSP: ${event.violatedDirective} ${event.blockedURI}`)
+    })
+  }, appOrigin)
+  page.on('console', (message) => {
+    if (['error', 'warning'].includes(message.type()) && page.url().startsWith(appOrigin)) problems.push(`${message.type()}: ${message.text()}`)
+  })
+  page.on('pageerror', (error) => { if (page.url().startsWith(appOrigin)) problems.push(`exception: ${error.message}`) })
+  return problems
+}
+
+/** Date locale `YYYY-MM-DD` dans `days` jours. */
+export function inDays(days: number) {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}

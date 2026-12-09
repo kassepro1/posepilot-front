@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { json, mockApi, sequence } from '../../../test/api'
-import { artisan, detail, hold, page, problem, toSchedule } from '../../../test/fixtures'
+import { getAccessToken } from '../../../shared/auth/session'
+import { artisan, detail, hold, me, page, problem, toSchedule } from '../../../test/fixtures'
 import { renderAt } from '../../../test/render'
 
 const DETAIL = 'GET /api/v1/interventions/3'
@@ -485,4 +486,77 @@ describe('Détail d’une intervention', () => {
     expect(screen.getByLabelText('Date d’intervention')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByRole('region', { name: 'Planifier l’intervention' })).toBeInTheDocument()
   })
+
+  it('AC-37 — un 403 FORBIDDEN affiche le detail de l’API ; la session reste ouverte, rien n’est rejoué', async () => {
+    const refusal = problem(403, 'FORBIDDEN', 'Accès refusé.', '/api/v1/interventions/3/transitions')
+    const api = mockApi({ [DETAIL]: detail, [TRANSITIONS]: json(refusal, 403) })
+    const { router, user } = renderAt('/interventions/3')
+
+    await user.click(await screen.findByRole('button', { name: 'Démarrer' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Accès refusé.')
+    expect(api.to(TRANSITIONS)).toHaveLength(1)
+    expect(router.state.location.pathname).toBe('/interventions/3')
+    expect(getAccessToken()).toBe('test-token')
+    expect(screen.getByRole('link', { name: 'Se déconnecter' })).toBeInTheDocument()
+  })
+
+  it('AC-37 — un 403 sur la lecture du détail s’affiche dans le bloc d’erreur habituel', async () => {
+    mockApi({ [DETAIL]: json(problem(403, 'FORBIDDEN', 'Accès refusé.', '/api/v1/interventions/3'), 403) })
+    renderAt('/interventions/3', { me: me.CUSTOMER })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Accès refusé.')
+    expect(getAccessToken()).toBe('test-token')
+  })
+
+  it('AC-39 — allowedTransitions ["IN_PROGRESS"] (intervenant) : seul « Démarrer », ni annulation, ni déplanification, ni planification', async () => {
+    mockApi({ [DETAIL]: { ...detail, allowedTransitions: ['IN_PROGRESS'] } })
+    renderAt('/interventions/3', { me: me.ARTISAN })
+    await screen.findByRole('heading', { level: 1 })
+
+    expect(actionButtons().map((b) => b.textContent)).toEqual(['Démarrer'])
+    expect(screen.queryByRole('region', { name: 'Planifier l’intervention' })).not.toBeInTheDocument()
+  })
+
+  it('AC-39 — le rôle ne change rien : un ADMIN avec allowedTransitions [] n’a aucune action', async () => {
+    mockApi({ [DETAIL]: { ...detail, allowedTransitions: [] } })
+    renderAt('/interventions/3', { me: me.ADMIN })
+    await screen.findByRole('heading', { level: 1 })
+
+    expect(screen.queryByRole('group', { name: 'Actions sur l’intervention' })).not.toBeInTheDocument()
+  })
+
+  it('AC-39 — aucun test de rôle dans le code des features : seules les listes de l’API comptent', () => {
+    const sources = import.meta.glob(['/src/features/**/*.{ts,tsx}', '!/src/features/**/*.test.{ts,tsx}'], { query: '?raw', import: 'default', eager: true })
+    expect(Object.keys(sources).length).toBeGreaterThan(10)
+    for (const [file, source] of Object.entries(sources)) {
+      expect(source, file).not.toMatch(/'(ADMIN|STORE|ARTISAN|CUSTOMER)'|\broles\b|useMe\b|getAccessToken|jwt-decode/)
+    }
+  })
+
+  it('AC-42 — SLOT_HELD nommant le détenteur : le detail s’affiche tel quel, saisie conservée', async () => {
+    const refusal = problem(409, 'SLOT_HELD', 'Ce créneau est réservé par Camille Dupont jusqu’à 10:05.', '/api/v1/interventions/3/schedule')
+    mockApi({ ...formRoutes, [SCHEDULE]: json(refusal, 409) })
+    const { user } = await openScheduleForm()
+    await choose(user)
+
+    await confirm(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ce créneau est réservé par Camille Dupont jusqu’à 10:05.')
+    expect(screen.getByLabelText('Date d’intervention')).toHaveValue('2026-12-15')
+    expect(screen.getByLabelText('Créneau')).toHaveValue('MORNING')
+    expect(screen.getByLabelText('Artisan disponible')).toHaveValue('1')
+  })
+
+  it('AC-42 — hold posé (heldBy : moi) : « Créneau réservé pour vous jusqu’à … », jeton joint au hold et à sa libération', async () => {
+    const api = mockApi(formRoutes)
+    const { user } = await openScheduleForm()
+    await choose(user)
+
+    expect(await screen.findByText('Créneau réservé pour vous jusqu’à 10 h 05.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Fermer' }))
+    await waitFor(() => { expect(api.to(RELEASE)).toHaveLength(1) })
+    expect([...api.to(HOLDS), ...api.to(RELEASE)].map((c) => c.authorization)).toEqual(['Bearer test-token', 'Bearer test-token'])
+  })
 })
+

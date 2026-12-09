@@ -1,0 +1,30 @@
+import { ROLES, type Role } from '../api/types'
+
+export interface NavItem {
+  to: string
+  label: string
+}
+
+const interventions: NavItem = { to: '/interventions', label: 'Interventions' }
+const artisans: NavItem = { to: '/artisans', label: 'Artisans' }
+
+/**
+ * Entrées de menu par rôle reçu de E10 (AGENTS.md §4 quinquies). C'est de l'affichage : la table dit
+ * quoi montrer, l'API dit quoi permettre (une URL saisie à la main reçoit son refus).
+ */
+const NAVIGATION: Record<Role, NavItem[]> = {
+  ADMIN: [interventions, artisans],
+  STORE: [interventions, artisans],
+  ARTISAN: [{ to: '/interventions', label: 'Mes interventions' }],
+  CUSTOMER: [],
+}
+
+/** Union des entrées des rôles, dédoublonnée par adresse ; le rôle le plus large l'emporte (ordre de `ROLES`). */
+export function navigationFor(roles: readonly Role[]): NavItem[] {
+  const items = new Map<string, NavItem>()
+  for (const role of ROLES) {
+    if (!roles.includes(role)) continue
+    for (const item of NAVIGATION[role]) if (!items.has(item.to)) items.set(item.to, item)
+  }
+  return [...items.values()]
+}

@@ -12,3 +12,5 @@ tasks
 *.log
 .env
 .env.*
+playwright-report
+test-results

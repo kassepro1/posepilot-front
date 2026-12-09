@@ -6,7 +6,8 @@
 #           3) les liens relatifs d'AGENTS.md pointent sur des fichiers existants ;
 #           4) docs/contrat-api.md est identique dans les deux dépôts (s'ils sont côte à côte)
 #              et aucun plan ne porte de seconde copie du contrat ;
-#           5) aucune ancienne valeur française de Trade dans src/ (hors labels.ts).
+#           5) aucune ancienne valeur française de Trade dans src/ (hors labels.ts) ;
+#           6) matrice OWASP d'AGENTS.md §4 septies : pas de « non couvert », une preuve automatique par ligne.
 # Sortie : 0 = vert ; 1 = rouge, avec une ligne « ECHEC » par défaut constaté.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -89,6 +90,18 @@ OLD_TRADES='\b(CUISINE|SALLE_DE_BAIN|MENUISERIE|REVETEMENT_SOL)\b'
 while IFS= read -r file; do
   err "valeur française de Trade dans $file (KITCHEN, BATHROOM, CARPENTRY, FLOORING)."
 done < <(grep -rlE "$OLD_TRADES" src --exclude=labels.ts 2>/dev/null | sort)
+
+# 6 — matrice OWASP d'AGENTS.md (§4 septies) : aucune ligne « non couvert », et chaque ligne cite une preuve
+#     automatique (un AC-xx, ESLint, gitleaks, npm audit ou le contrôle SRI du build)
+owasp=$(awk '/^## 4 septies/{on=1; next} /^## /{on=0} on && /^\| A[0-9]/' AGENTS.md)
+[[ -n $owasp ]] || err "AGENTS.md §4 septies : matrice OWASP introuvable."
+while IFS= read -r row; do
+  [[ -z $row ]] && continue
+  proof=$(awk -F'|' '{print $(NF-1)}' <<<"$row")
+  grep -qi 'non couvert' <<<"$row" && err "AGENTS.md §4 septies : « non couvert » interdit : ${row:0:60}…"
+  grep -qE 'AC-[0-9]+|ESLint|gitleaks|npm audit|sri\.mjs' <<<"$proof" \
+    || err "AGENTS.md §4 septies : ligne sans preuve automatique : ${row:0:60}…"
+done <<<"$owasp"
 
 if (( fail )); then
   echo "check-harness : ROUGE" >&2

@@ -64,3 +64,54 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: docker build -t posepilot-front:${{ github.sha }} .
+
+  e2e:
+    name: E2E (Playwright, pile docker compose)
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: posepilot-front
+      # Même schéma que le job harness : le dépôt de l'API, à côté ; son compose construit ../posepilot-front.
+      - uses: actions/checkout@v5
+        with:
+          repository: kassepro1/posepilot-api
+          path: posepilot-api
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: posepilot-front/.nvmrc
+          cache: npm
+          cache-dependency-path: posepilot-front/package-lock.json
+      - name: Dépendances et Chromium
+        working-directory: posepilot-front
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Pile (postgres, keycloak, api, front), attendue « healthy »
+        working-directory: posepilot-api
+        run: docker compose -p posepilot-e2e --env-file .env.example up -d --build --wait --wait-timeout 600
+      - name: Suite E2E
+        working-directory: posepilot-front
+        # Valeurs factices de démonstration de l'API (.env.example) : mots de passe des comptes du realm.
+        run: |
+          set -a; . ../posepilot-api/.env.example; set +a
+          npm run e2e
+      - name: Journaux de la pile (en cas d'échec)
+        if: failure()
+        working-directory: posepilot-api
+        run: mkdir -p ../posepilot-front/test-results && docker compose -p posepilot-e2e logs --no-color > ../posepilot-front/test-results/stack.log 2>&1 || true
+      - name: Rapport et traces Playwright (en cas d'échec)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e
+          path: |
+            posepilot-front/playwright-report/
+            posepilot-front/test-results/
+          retention-days: 7
+      - name: Arrêt de la pile
+        if: always()
+        working-directory: posepilot-api
+        run: docker compose -p posepilot-e2e --env-file .env.example down -v

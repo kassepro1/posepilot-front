@@ -6,6 +6,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+# Réglages OIDC publics, figés dans le bundle ; l'origine de l'autorité doit être celle de connect-src (nginx.conf).
+ARG VITE_OIDC_AUTHORITY=http://localhost:8081/realms/posepilot
+ARG VITE_OIDC_CLIENT_ID=posepilot-front
+ENV VITE_OIDC_AUTHORITY=$VITE_OIDC_AUTHORITY VITE_OIDC_CLIENT_ID=$VITE_OIDC_CLIENT_ID
 RUN npm run build
 
 # 2. runtime : nginx sans privilèges root

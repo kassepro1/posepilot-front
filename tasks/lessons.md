@@ -91,3 +91,63 @@ le clic : il prouve justement que l'attribut `disabled` tient.
 
 **Vérifier** : `git diff` des `*.test.tsx` de la 001 et de la 002 : cinq lignes, chacune un
 remplacement un pour un, aucune assertion retirée.
+
+## L8 — Un loader sur la route racine rend tout le premier rendu asynchrone (2026-12-09)
+
+**Contexte** : spec 004, garde de session écrite comme le plan le disait (loader `requireSession` sur
+`/`). Cinq tests de la 001 lisaient l'état « chargement » juste après le rendu : rouges, alors que rien
+de leur écran n'avait changé. Le loader retarde le premier rendu de toute l'arborescence.
+
+**Règle** : une garde qui ne demande aucun appel réseau se rend dans le composant (`<Navigate>` avant
+tout enfant) ; les loaders sont pour ce qui doit s'exécuter une seule fois (retour OIDC, déconnexion).
+Une batterie de rouges sur du code non touché après un changement de routes : suspecter le routeur.
+
+**Vérifier** : `npx vitest run src/features/interventions/pages/InterventionListPage.test.tsx` (AC-04
+lit `role="status"` sans attendre) ; plan 004, écarts 1.
+
+## L9 — Une bibliothèque a ses défauts de stockage : les lire avant de croire « en mémoire » (2026-12-09)
+
+**Contexte** : `oidc-client-ts` 3.5 range par défaut l'utilisateur (jetons) en `sessionStorage` et
+l'état du flux en **`localStorage`**. Sans `userStore` explicite, AC-35 aurait été faux en silence ;
+la règle ESLint d'origine ne voyait que `sessionStorage.x`, pas `{ store: sessionStorage }`.
+
+**Règle** : pour toute bibliothèque qui touche aux jetons, lire les défauts dans ses types (`.d.ts`) et
+prouver par un test **de comportement** (stockages vides après connexion), pas par la configuration.
+
+**Vérifier** : retirer `userStore` de `oidc.ts` fait rougir AC-35 (suivi 004, P4) ; ESLint
+`no-restricted-globals` refuse `sessionStorage` passé en valeur.
+
+## L10 — `add_header` dans une location efface ceux du serveur (2026-12-09)
+
+**Contexte** : le `429` de nginx (AC-81) demandait `Retry-After`. Un `add_header` dans la location
+d'erreur aurait fait perdre la CSP à nonce et les autres en-têtes sur toutes les réponses `429`
+(héritage nginx : tout ou rien).
+
+**Règle** : un en-tête conditionnel se pose au niveau du serveur avec une `map` (valeur vide = en-tête
+absent) ; aucune location n'a d'`add_header`.
+
+**Vérifier** : `csp.test.ts` (AC-81 : `@rate_limited` sans `add_header`) ; `curl -i` d'un `429` sur
+l'image montre CSP et `Retry-After` (suivi 004, P7).
+
+## L11 — `report-to` fait taire `report-uri` (2026-12-09)
+
+**Contexte** : AC-82, rapports de violation CSP. Avec `report-uri` **et** `report-to`, Chromium a ignoré
+`report-uri` et n'a rien envoyé par l'API Reporting sur l'origine HTTP de démonstration : aucun rapport
+en 60 s, sans aucune erreur visible. Sans `report-to`, le rapport arrivait en moins de 2 s.
+
+**Règle** : une fonction de sécurité « qui envoie quelque chose » se prouve en provoquant l'événement
+dans un vrai navigateur et en lisant ce qui arrive de l'autre côté, pas en lisant la configuration.
+
+**Vérifier** : `csp.test.ts` (AC-82 : `report-to` absent) ; suivi 004, P9 (violation provoquée → `POST
+/api/v1/csp-reports` reçu).
+
+## L12 — Le helper de test branchait ce que l'application oubliait (2026-12-09)
+
+**Contexte** : spec 004. `renderAt` appelait `connectSession(router, queryClient)` ; `main.tsx` non. Les 122
+tests unitaires passaient ; la suite E2E (session révoquée) est restée sur l'écran au lieu de /login.
+
+**Règle** : tout branchement fait par un helper de test (fournisseur, abonnement, routeur) est aussi exigé
+dans le point d'entrée réel, par un test de source ou par un E2E. Une configuration d'URI (redirection,
+déconnexion) se prouve contre le vrai fournisseur, pas contre un faux.
+
+**Vérifier** : `auth.test.tsx` (AC-36 : `connectSession(router, queryClient)` dans `main.tsx`) ; E2E 4 et 5.

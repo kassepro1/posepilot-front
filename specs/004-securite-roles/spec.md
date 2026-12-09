@@ -1,6 +1,6 @@
 # Spec 004 — Connexion OIDC, rôles et affichage selon le rôle (front)
 
-Statut : **à faire** — périmètre et choix arrêtés par Momar le 2026-12-09 (Keycloak,
+Statut : **à coder** (2026-12-09) — périmètre et choix arrêtés par Momar le 2026-12-09 (Keycloak,
 Authorization Code + PKCE, quatre rôles, droits imposés par l'API) ; ils ne se rediscutent pas.
 Plan : [plan.md](plan.md) · Tâches : [tasks.md](tasks.md) · Suivi : [tracking.md](tracking.md) ·
 Contrat (version 3, copie) : [docs/contrat-api.md](../../docs/contrat-api.md) §3 (ordre commun), §4, §6
@@ -19,6 +19,9 @@ envoie le jeton, et montre les refus (`401`, `403`, `404`) tels que l'API les ex
 Dans la spec : écran de connexion et de déconnexion ; flux Authorization Code + PKCE avec une
 bibliothèque OIDC ; jeton d'accès joint à chaque appel ; renouvellement ; `401`, `403` ;
 navigation selon `Me.roles` (E10) ; `heldBy` d'un hold ; CSP (`connect-src` vers Keycloak).
+
+Ajouté le 2026-12-09 : limitation de débit de `/api/` par nginx (AC-81) ; rapports de violation CSP,
+SRI et corrélation (AC-82) ; règles OWASP du client (AGENTS.md §4 septies).
 
 Hors spec : page de connexion elle-même (celle de Keycloak, non thémée) ; inscription, mot de
 passe oublié (Keycloak) ; écrans client, intervenant, devis… (specs 005 à 010).
@@ -98,6 +101,27 @@ Given un `409 SLOT_HELD` dont le `detail` vaut « Ce créneau est réservé par 
 jusqu'à 10:05. », Then ce texte s'affiche tel quel dans le formulaire de planification,
 saisie conservée. Given un hold posé, Then le formulaire indique « Créneau réservé pour vous
 jusqu'à … » comme en 002 (le `heldBy` du hold est le mien).
+
+**AC-81 — Limitation de débit : `429` affiché, jamais relancé** (ajouté le 2026-12-09 à la
+demande de Momar ; contrat §4 `RATE_LIMITED`, §6.7).
+Given `nginx.conf`, Then `/api/` est limité par adresse IP en deux zones, `api_read` (`GET`,
+20 r/s, rafale 40) et `api_write` (`POST`, `PUT`, `PATCH`, `DELETE`, 5 r/s, rafale 10), au-delà
+`429` avec un corps `application/problem+json` conforme au §4 (`code` `RATE_LIMITED`) et
+`Retry-After: 1`, sans perdre les en-têtes de sécurité ni la CSP à nonce. Given un appel qui
+reçoit `429 RATE_LIMITED`, Then l'écran affiche son `detail` dans le bloc d'erreur habituel, la
+session reste ouverte, et l'appel n'est **pas** relancé (ni par le client, ni par TanStack
+Query ; aucune réponse `4xx` n'est retentée). Given l'image Docker, Then une rafale au-delà
+de la limite produit des `429` avec ce corps et cet en-tête (décompte dans le suivi).
+
+**AC-82 — Violations CSP rapportées, ressources intègres** (ajouté le 2026-12-09 à la demande de
+Momar ; contrat §6.8, E41).
+Given `nginx.conf`, Then la CSP porte `report-uri /api/v1/csp-reports` (sans `report-to`, qui ferait
+ignorer `report-uri` sur une origine HTTP), posée au niveau du serveur (donc aussi sur les `429`), et `/api/` transmet `X-Request-Id` (corrélation des journaux de l'API).
+Given `npm run build`, Then chaque `<script src>` et `<link rel=stylesheet|modulepreload>` de
+`dist/index.html` porte `integrity="sha384-…"` et `crossorigin`, et le build échoue sur une balise
+sans empreinte ou avec une empreinte fausse. Given l'image Docker, Then le `sub_filter` du nonce ne
+change pas les empreintes, l'application se charge dans un navigateur sans erreur d'intégrité, et une
+violation provoquée arrive sur E41.
 
 ## Exigences non fonctionnelles
 

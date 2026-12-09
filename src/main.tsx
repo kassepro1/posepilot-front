@@ -11,11 +11,13 @@ import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { createNonceCache } from './app/emotionCache'
 import { createQueryClient } from './app/queryClient'
-import { routes } from './app/routes'
+import { connectSession, routes } from './app/routes'
 import { theme } from './app/theme'
 
 const router = createBrowserRouter(routes)
 const queryClient = createQueryClient()
+// Fin de session (401, renouvellement refusé, déconnexion) : cache vidé, retour sur /login.
+connectSession(router, queryClient)
 const root = document.getElementById('root')
 if (!root) throw new Error('#root introuvable dans index.html')
 

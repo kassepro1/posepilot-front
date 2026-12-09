@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { json, mockApi } from '../../test/api'
 import { problem } from '../../test/fixtures'
+import { fakeOidc } from '../../test/oidc'
+import { getAccessToken, onSessionEnd } from '../auth/session'
 import { ApiError, GENERIC_ERROR, NETWORK_ERROR } from './ApiError'
 import { api } from './client'
 
@@ -46,5 +48,51 @@ describe('client d’API', () => {
     await expect(api.delete('/api/v1/interventions/3/holds/h1', { keepalive: true })).resolves.toBeUndefined()
     expect(server.to('DELETE /api/v1/interventions/3/holds/h1')).toHaveLength(1)
     expect(vi.mocked(fetch).mock.calls[0]?.[1]).toMatchObject({ method: 'DELETE', keepalive: true })
+  })
+
+  it('AC-35 — chaque appel porte Authorization: Bearer <jeton courant>, renouvellement compris', async () => {
+    fakeOidc.loadUser('token-1')
+    const server = mockApi({ 'GET /api/v1/artisans': [], 'DELETE /api/v1/interventions/3/holds/h1': new Response(null, { status: 204 }) })
+
+    await api.get('/api/v1/artisans')
+    fakeOidc.loadUser('token-2') // renouvellement silencieux
+    await api.delete('/api/v1/interventions/3/holds/h1', { keepalive: true })
+
+    expect(server.calls.map((c) => c.authorization)).toEqual(['Bearer token-1', 'Bearer token-2'])
+  })
+
+  it('AC-36 — un 401 ferme la session une seule fois, sans rejouer l’appel', async () => {
+    fakeOidc.loadUser('expired')
+    const lost = vi.fn()
+    onSessionEnd({ clearData: vi.fn(), toLogin: lost })
+    const server = mockApi({ 'GET /api/v1/artisans': json(problem(401, 'UNAUTHENTICATED', 'Authentification requise.', '/api/v1/artisans'), 401) })
+
+    const errors = await Promise.all([api.get('/api/v1/artisans').catch((e: unknown) => e), api.get('/api/v1/artisans').catch((e: unknown) => e)])
+
+    expect(errors[0]).toMatchObject({ status: 401 })
+    expect(server.calls).toHaveLength(2) // deux appels partis, aucun rejoué
+    expect(lost).toHaveBeenCalledTimes(1) // verrou anti-rafale
+    expect(getAccessToken()).toBeNull()
+  })
+
+  it('AC-36 — un 401 sans session ouverte (page /login) ne redirige pas : pas de boucle', async () => {
+    fakeOidc.unloadUser()
+    const lost = vi.fn()
+    onSessionEnd({ clearData: vi.fn(), toLogin: lost })
+    mockApi({ 'GET /api/v1/me': json(problem(401, 'UNAUTHENTICATED', 'Authentification requise.', '/api/v1/me'), 401) })
+
+    await expect(api.get('/api/v1/me')).rejects.toMatchObject({ status: 401 })
+    expect(lost).not.toHaveBeenCalled()
+  })
+
+  it('AC-36 — le renouvellement silencieux qui échoue ferme la session comme un 401', () => {
+    fakeOidc.loadUser('token-1')
+    const lost = vi.fn()
+    onSessionEnd({ clearData: vi.fn(), toLogin: lost })
+
+    fakeOidc.failSilentRenew()
+
+    expect(lost).toHaveBeenCalledTimes(1)
+    expect(getAccessToken()).toBeNull()
   })
 })

@@ -5,7 +5,13 @@ import Container from '@mui/material/Container'
 import Link from '@mui/material/Link'
 import Toolbar from '@mui/material/Toolbar'
 import Typography from '@mui/material/Typography'
-import { NavLink, Outlet } from 'react-router'
+import { Navigate, NavLink, Link as RouterLink, Outlet, useLocation } from 'react-router'
+import { useMe } from '../shared/auth/me'
+import { navigationFor } from '../shared/auth/navigation'
+import { hasSession } from '../shared/auth/session'
+import { ErrorMessage } from '../shared/ui/ErrorMessage'
+import { ROLE_LABELS } from '../shared/ui/labels'
+import { Loading } from '../shared/ui/Loading'
 
 const navLink = {
   color: 'text.secondary',
@@ -13,7 +19,24 @@ const navLink = {
   '&.active': { bgcolor: 'primary.light', color: 'primary.dark' },
 }
 
+/**
+ * Garde d'affichage (pas de droit : l'API décide) : sans session, /login avec la page voulue, et rien
+ * de l'application n'est rendu ni appelé. Dans le composant plutôt qu'un loader : le premier rendu reste
+ * synchrone (écart au plan 004 §4, noté).
+ */
 export function Layout() {
+  const location = useLocation()
+  if (!hasSession()) {
+    const returnTo = new URLSearchParams({ returnTo: location.pathname + location.search }).toString()
+    return <Navigate to={`/login?${returnTo}`} replace />
+  }
+  return <SignedInLayout />
+}
+
+/** Entrées de menu selon `Me.roles` (E10) : affichage seulement, l'API décide des droits. */
+function SignedInLayout() {
+  const me = useMe()
+  const items = me.data ? navigationFor(me.data.roles) : []
   return (
     <>
       <Link
@@ -29,8 +52,19 @@ export function Layout() {
               PosePilot
             </Typography>
             <Box component="nav" aria-label="Navigation principale" sx={{ display: 'flex', gap: 0.5 }}>
-              <Button component={NavLink} to="/interventions" sx={navLink}>Interventions</Button>
-              <Button component={NavLink} to="/artisans" sx={navLink}>Artisans</Button>
+              {items.map((item) => (
+                <Button key={item.to} component={NavLink} to={item.to} sx={navLink}>{item.label}</Button>
+              ))}
+            </Box>
+            <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 2 }}>
+              {me.data && (
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  <Box component="span" data-testid="user-name" sx={{ color: 'text.primary', fontWeight: 500 }}>{me.data.name}</Box>
+                  {me.data.roles.length > 0 && ` · ${me.data.roles.map((role) => ROLE_LABELS[role]).join(', ')}`}
+                </Typography>
+              )}
+              {/* Un lien vers /logout (loader) : la déconnexion est une navigation, pas une action de l'écran. */}
+              <Link component={RouterLink} to="/logout" variant="body2" underline="hover">Se déconnecter</Link>
             </Box>
           </Toolbar>
         </Container>
@@ -40,4 +74,14 @@ export function Layout() {
       </Container>
     </>
   )
+}
+
+/** Accueil : la première entrée du menu, sinon un message (aucune donnée affichée). */
+export function HomePage() {
+  const me = useMe()
+  if (me.isPending) return <Loading>Chargement…</Loading>
+  if (me.isError) return <ErrorMessage error={me.error} />
+  const first = navigationFor(me.data.roles)[0]
+  if (first) return <Navigate to={first.to} replace />
+  return <Typography>Aucun écran n’est encore disponible pour votre compte.</Typography>
 }
