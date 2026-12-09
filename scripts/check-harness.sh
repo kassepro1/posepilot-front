@@ -2,6 +2,7 @@
 # Harnais du dépôt, exécuté en CI (job « harness ») et à la main : bash scripts/check-harness.sh
 # Vérifie : 1) chaque specs/*/ contient spec.md, plan.md, tasks.md, tracking.md ;
 #           2) chaque AC-xx d'un spec.md est cité par au moins un test (src/**/*.test.ts(x)) et n'est défini que par une spec ;
+#              une spec au statut « à faire » (pas commencée) est signalée, pas exigée (contrôle 2 ter) ;
 #           3) les liens relatifs d'AGENTS.md pointent sur des fichiers existants ;
 #           4) docs/contrat-api.md est identique dans les deux dépôts (s'ils sont côte à côte)
 #              et aucun plan ne porte de seconde copie du contrat ;
@@ -22,6 +23,7 @@ OTHER_CONTRACT=../posepilot-api/docs/contrat-api.md
 shopt -s nullglob
 specs=(specs/*/)
 (( ${#specs[@]} )) || err "aucun dossier dans specs/ : pas de code sans spec."
+todo_specs=0
 for dir in "${specs[@]}"; do
   for f in spec.md plan.md tasks.md tracking.md; do
     [[ -s $dir$f ]] || err "$dir$f manquant ou vide."
@@ -29,6 +31,22 @@ for dir in "${specs[@]}"; do
   [[ -s ${dir}spec.md ]] || continue
   acs=$(grep -oE '\bAC-[0-9]{2,}\b' "${dir}spec.md" | sort -u)
   [[ -n $acs ]] || err "${dir}spec.md ne contient aucun critère AC-xx."
+  # 2 ter — spec « à faire » (ligne « Statut : **à faire** ») : ses critères ne sont pas encore exigés,
+  #   et le harnais le DIT (ligne « note » + verdict). L'exemption tombe d'elle-même dès que
+  #   l'implémentation commence : un seul de ses AC cité par un test, ou une tâche T cochée, et tous
+  #   ses AC sont exigés comme pour toute autre spec. Elle ne couvre que la citation des AC.
+  if grep -qE '^Statut : \*\*à faire\*\*' "${dir}spec.md"; then
+    own=$(grep -oE '^\*\*AC-[0-9]{2,}\b' "${dir}spec.md" | tr -d '*' | sort -u)
+    started=""
+    for ac in $own; do ac_cited "$ac" && started+=" $ac"; done
+    grep -qE '^- \[x\] T[0-9]' "${dir}tasks.md" 2>/dev/null && started+=" tâche-cochée"
+    if [[ -z $started ]]; then
+      echo "note : ${dir} est « à faire » : $(wc -w <<<"$own") critères pas encore prouvés par un test."
+      todo_specs=$((todo_specs + 1))
+      continue
+    fi
+    err "${dir}spec.md dit « à faire » alors que l'implémentation a commencé ($started ) : passer le statut à « à coder »."
+  fi
   for ac in $acs; do
     ac_cited "$ac" || err "$ac (${dir}spec.md) n'est cité par aucun test."
   done
@@ -76,4 +94,8 @@ if (( fail )); then
   echo "check-harness : ROUGE" >&2
   exit 1
 fi
-echo "check-harness : VERT"
+if (( todo_specs )); then
+  echo "check-harness : VERT — $todo_specs spec(s) « à faire », non vérifiée(s) : leurs AC seront exigés dès le premier test ou la première tâche cochée."
+else
+  echo "check-harness : VERT"
+fi

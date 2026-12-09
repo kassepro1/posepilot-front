@@ -2,6 +2,109 @@
 
 Vue d'ensemble du dépôt. Le détail et les preuves d'une spec sont dans son `tracking.md`.
 
+## Feuille de route — contrat version 3 (specs 004 à 010)
+
+Rédigé par l'architecte le 2026-12-09. **Rien n'est codé** : specs, plans, tâches et contrat
+seulement, en attente de validation par Momar. Ordre d'implémentation = ordre des numéros ;
+back et front d'une même spec en parallèle (le contrat `docs/contrat-api.md`, version 3, est
+déjà la copie de celui du back).
+
+| Spec | Dossier (front) | Dossier (API) | AC (front) | AC (API) | Écrans | Endpoints | Dépend de |
+|---|---|---|---|---|---|---|---|
+| 004 Connexion, rôles | `specs/004-securite-roles/` | `specs/004-securite-roles/` | AC-34 à AC-42 | AC-36 à AC-46 | connexion, déconnexion, menu selon le rôle | E10 | 003 |
+| 005 Clients, création d'intervention | `specs/005-clients-interventions/` | `specs/005-clients-interventions/` | AC-43 à AC-48 | AC-47 à AC-54 | clients, nouvelle intervention, espace client | E11 à E15 | 004 |
+| 006 Intervenants, onboarding | `specs/006-intervenants-onboarding/` | `specs/006-intervenants-onboarding/` | AC-49 à AC-56 | AC-55 à AC-67 | invitation, fiche et contrôle du dossier, espace intervenant (profil, rendez-vous) | E16 à E24 | 004 |
+| 007 Devis | `specs/007-devis/` | `specs/007-devis/` | AC-57 à AC-64 | AC-68 à AC-80 | liste, brouillon, envoi, vue client (accepter, refuser) | E25 à E31 | 005 |
+| 008 Disponibilités | `specs/008-disponibilites/` | `specs/008-disponibilites/` | AC-65 à AC-70 | AC-81 à AC-90 | modèle hebdomadaire, indisponibilités, conflit | E32 à E35 | 006 |
+| 009 Notifications | `specs/009-notifications/` | `specs/009-evenements-notifications/` | AC-71 à AC-74 | AC-91 à AC-100 | pastille, liste | E36 à E38 | 004 |
+| 010 Tableau de bord, planning | `specs/010-tableau-de-bord-planning/` | `specs/010-tableau-de-bord-planning/` | AC-75 à AC-80 | AC-101 à AC-106 | tableau de bord, planning de la semaine, accueil selon le rôle | E39, E40 | 007, 008 |
+
+Correspondance avec l'existant : front 001 ↔ API 001 ; front 002 ↔ API 002 ; front 003
+(Material UI) n'a pas de pendant côté API (qui n'a donc pas de `specs/003-*`). À partir de
+004, un même numéro désigne la même fonctionnalité des deux côtés ; seul le nom du dossier
+009 diffère (Kafka et l'outbox sont invisibles du front). Les numéros `AC-xx` sont propres à
+chaque dépôt.
+
+- [x] Contrat version 3 recopié du back, identique octet pour octet (2026-12-09)
+- [x] Sept specs rédigées (spec, plan, tâches, suivi « à faire »)
+- [x] `AGENTS.md` : §2, §4 quinquies (connexion, rôles, droits), §4 sexies, §5 (règles 7 et 8)
+- [x] Harnais : spec « à faire » signalée, essayé dans les deux sens ; vert
+- [ ] **Validation de Momar** : les specs, et les six décisions ⚠ ci-dessous
+- [ ] 004 → 010, dans l'ordre
+
+### Décisions tranchées par l'architecte (2026-12-09)
+
+Une ligne, une raison. Celles marquées **⚠ à valider** engagent le métier ou le périmètre :
+Momar les confirme avant le codage de la spec concernée.
+
+| # | Décision | Raison | Spec |
+|---|---|---|---|
+| D1 | Numéros de spec alignés dans les deux dépôts à partir de 004 (l'API n'a pas de 003) | un numéro = une fonctionnalité, des deux côtés | toutes |
+| D2 | Sept specs (004 à 010) au lieu de cinq : « clients » et « intervenants » séparés, « disponibilités » à part | l'onboarding et les disponibilités ajoutés en cours de cadrage rendaient 005 trop grosse pour une revue | toutes |
+| D3 | Lien compte ↔ fiche par `sub` dans la base de l'API (`user_sub`), pas par une revendication du jeton | une seule source d'autorisation, testable sans Keycloak, rien à configurer dans le profil utilisateur | 004 |
+| D4 | Ressource d'un autre → `404` ; rôle insuffisant → `403` | identifiants consécutifs : un `403` révélerait lesquels existent ; la matrice, elle, est publique | 004 |
+| D5 | Matrice des rôles écrite une fois dans `SecurityConfig`, pas d'annotations dispersées | lisible en regard du contrat §6.3, un test l'épuise | 004 |
+| D6 | `ADMIN` et `STORE` ont les mêmes droits sur l'API | un seul magasin ; la distinction sert au menu et aux évolutions | 004 |
+| D7 | Bibliothèque OIDC du front : `oidc-client-ts` 3.5.0 ; jetons en mémoire | OIDC standard, PKCE par défaut, renouvellement sans iframe (CSP : `connect-src` seulement) ; repli `keycloak-js` 26.2.5 | 004 |
+| D8 | Keycloak sur sa propre origine (`localhost:8081`), `connect-src` l'autorise ; origine figée à la construction de l'image | le plus simple en local ; montée en gamme : gabarit nginx + `envsubst` | 004 |
+| D9 | Mots de passe des comptes de démonstration et de l'administrateur Keycloak lus dans l'environnement | aucun secret dans le dépôt, même factice dans le realm | 004 |
+| D10 | `customerName` conservé dans le contrat, `customerId` ajouté ; reprise : un client par nom distinct | pas de rupture pour le front ; la migration n'invente pas de coordonnées (homonymes fusionnés, assumé) | 005 |
+| D11 | Lien compte ↔ client par les données de démonstration seulement | pas d'invitation client demandée ; l'invitation existe pour les intervenants (D15) | 005 |
+| D12 | **⚠ à valider** — `trade` devient `trades[]` (plusieurs métiers par intervenant) | « les métiers sont déclarés » ; rupture du contrat v2 portée par la seule spec 006 | 006 |
+| D13 | Artisans repris : `EMPLOYEE`, onboarding `ACTIVE` | seule valeur qui n'exige pas un SIRET inconnu ; rien ne casse en planification ; corrigible par E17 | 006 |
+| D14 | **⚠ à valider** — Pièces d'onboarding : métadonnées et date d'expiration, **sans téléversement** | un téléversement sûr (type vérifié par contenu, antivirus, stockage cloisonné) est une spec à lui seul et n'ajoute rien au parcours démontré | 006 |
+| D15 | **⚠ à valider** — Compte Keycloak créé par un administrateur dans Keycloak ; l'intervenant lie son compte par un code d'invitation à usage unique | l'API ne détient aucun secret d'administration de Keycloak ; le code prouve que le compte est celui de l'invité | 006 |
+| D16 | `active` conservé à côté de `onboardingStatus` ; planifiable = les deux | pas de sixième état « suspendu » à inventer | 006 |
+| D17 | **⚠ à valider** — Planifier exige un devis accepté (étape 5 de E4 et E8) | règle du métier, parcours complet à quatre rôles ; coût borné : une étape, une fabrique de test, une reprise en `V8` (devis de reprise à montant nul) | 007 |
+| D18 | `STORE` et `ADMIN` peuvent accepter ou refuser un devis pour le client | un client sans compte ne doit pas bloquer la planification (conséquence de D17) | 007 |
+| D19 | Expiration d'un devis lue (statut effectif), jamais écrite par une tâche | même principe que les holds ; rien à purger, rien à rater | 007 |
+| D20 | TVA par taux sur la base cumulée, arrondi demi vers le haut ; totaux non stockés | règle usuelle de facturation ; une seule source de calcul | 007 |
+| D21 | **⚠ à valider** — Personne ne force une indisponibilité sur un créneau réservé (ni `STORE`, ni `ADMIN`) | forcer laisserait un rendez-vous avec un intervenant absent et un client non prévenu ; le magasin déplanifie d'abord (liste `conflicts`) | 008 |
+| D22 | Verrou pessimiste sur la ligne de l'artisan pour E4, E8, E33, E34 | deux tables : aucun index ne peut tenir l'invariant ; l'optimiste ferait de faux `409` entre créneaux différents | 008 |
+| D23 | Indisponibilités par période ; modèle par défaut lundi-vendredi | un congé = une ligne ; la planification marche sans réglage | 008 |
+| D24 | Outbox par scrutation (1 s), un topic, une partition ; consommateur dans l'API, module `notification` | une instance ; idempotence par `processed_event` ; montée en gamme : `SKIP LOCKED` ou Debezium | 009 |
+| D25 | Notifications interrogées toutes les 30 s, pas de temps réel ; message écrit en français par le serveur | pas de nouvelle surface (WebSocket, CSP) ; même règle que `detail` | 009 |
+| D26 | Événements d'onboarding ajoutés aux six demandés (soumis, validé, refusé) | l'intervenant et le magasin en ont besoin ; même mécanique, coût marginal | 009 |
+| D27 | **⚠ à valider** — « À planifier cette semaine » rendu par `readyToSchedule` (devis accepté, pas encore planifiée) et `scheduledThisWeek` | une intervention non planifiée n'a pas de date : « cette semaine » ne peut porter que sur les rendez-vous | 010 |
+| D28 | Harnais : une spec « à faire » est signalée et non exigée ; l'exemption tombe au premier AC cité ou à la première tâche cochée | sept specs d'avance ne doivent pas rougir la CI ; essayé dans les deux sens (ci-dessous) | harnais |
+
+### Risques
+
+- **Volume** : sept specs, 71 critères côté API et 47 côté front, six migrations. Ordre de
+  grandeur : 004 et 009 sont les plus longues (infrastructure neuve), 006 et 007 les plus
+  larges (règles). S'il faut couper : 010 puis 009 se retirent sans toucher au reste ; D17
+  se retire de 007 sans toucher au reste.
+- **Versions lues le 2026-12-09, non essayées** : Keycloak 26.8.2 (quay.io), `apache/kafka`
+  4.4.0 (Docker Hub), `spring-kafka` 4.2.0 et Spring Security 7.2.0 (BOM Spring Boot 4.2.0 du
+  dépôt Maven local), Testcontainers 2.0.5, `oidc-client-ts` 3.5.0 (dernière publication :
+  mars 2026, à surveiller), `keycloak-js` 26.2.5. Les API exactes (propriétés du resource
+  server en Boot 4.2, substitution `${VAR}` à l'import d'un realm, Jackson 3, `KafkaContainer`
+  de Testcontainers 2) sont **à lire dans la doc avant de coder** : chaque plan le demande (L2).
+- **Tests existants** : 004 (jeton par défaut), 006 (`trades`, onboarding), 007 (devis accepté),
+  008 (disponibilités) touchent tous aux fabriques de test. Chaque plan impose le même garde :
+  adapter la fabrique, revoir les tests d'origine verts, **puis** écrire le premier test neuf.
+- **Durée des tests** : deux conteneurs de plus (Keycloak ≈ 20 à 40 s de démarrage, Kafka) ;
+  ils sont isolés dans des classes dédiées, le reste n'attend aucun des deux.
+- **Démonstration locale en HTTP**, Keycloak en `start-dev`, origine figée dans la CSP : à dire
+  tel quel dans le README ; ce n'est pas une configuration de production.
+- **Données personnelles** : la base porte des coordonnées de clients à partir de 005 ; le rôle
+  MCP en lecture seule les voit (jeu fictif seulement, AGENTS §7).
+
+### Harnais : spec « à faire » (2026-12-09)
+
+`check-harness.sh` (contrôle 2 ter) signale une spec dont le statut est `**à faire**` sans
+exiger ses AC, et l'écrit dans son verdict. Essayé sur une copie jetable des deux dépôts :
+
+| Essai | Résultat |
+|---|---|
+| État livré (sept specs « à faire ») | `VERT — 7 spec(s) « à faire », non vérifiée(s)` (code 0), dans les deux dépôts |
+| Un test cite un seul AC d'une spec laissée « à faire » | `ROUGE` : « dit à faire alors que l'implémentation a commencé », puis chaque autre AC exigé |
+| Une tâche `T` cochée, statut laissé « à faire » | `ROUGE`, même message |
+| Statut passé à « à coder », aucun test | `ROUGE` : les 11 AC de la spec exigés |
+
+Limite connue, dite telle quelle : du code écrit **sans** test qui cite un AC et **sans** tâche
+cochée échappe à ce contrôle ; il n'échappe ni à la revue ni à la définition du « fini ».
+
 ## En cours
 
 - [ ] **Spec 003 — Passage à Material UI et CSP à nonce** (`specs/003-material-ui/`)
@@ -34,14 +137,17 @@ Vue d'ensemble du dépôt. Le détail et les preuves d'une spec sont dans son `t
 
 ## Ensuite (pistes, sans spec : ne pas coder)
 
-- Écran « relevé terrain et synthèse IA » : saisie d'un relevé (mesures, photos,
-  remarques) et affichage de la synthèse proposée par l'API. Hors périmètre de la démo ;
-  demandera une spec dans les deux dépôts.
-- Création d'une intervention.
+Couvert désormais par une spec : création d'une intervention (005), authentification (004).
+
+- Téléversement des pièces d'onboarding (demande une spec des deux côtés, décision D14).
+- Origine de Keycloak et CSP réglées à l'exécution (gabarit nginx + `envsubst`, `/config.json`).
+- Aperçu des totaux d'un devis avant enregistrement (demanderait un endpoint de simulation
+  côté API : jamais un calcul local).
+- Notifications en temps réel (SSE) ; « tout marquer comme lu ».
+- Planifier depuis une cellule du planning ; vue mois.
+- Écran « relevé terrain et synthèse IA ».
 - Compte à rebours et renouvellement d'un hold, si 5 minutes se révèlent trop courtes.
-- Tests de bout en bout (Playwright) contre le `docker compose` complet.
-- Comparer le contrat avec celui du back en CI (aujourd'hui : en local seulement, le
-  dépôt du back n'étant pas présent dans la CI du front).
+- Tests de bout en bout (Playwright) contre le `docker compose` complet, Keycloak compris.
 - Mode sombre.
 
 ## Revue

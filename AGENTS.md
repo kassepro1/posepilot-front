@@ -8,7 +8,8 @@ l'humain dans la conversation priment.
 ## 1. Identité
 
 PosePilot (nom fictif) : outil des collaborateurs en magasin pour piloter les prestations
-de pose réalisées par des artisans partenaires. Ce dépôt est le front React. L'API est un
+de pose réalisées par des artisans partenaires ; à partir de la spec 004, quatre publics
+(administrateur, magasin, intervenant, client). Ce dépôt est le front React. L'API est un
 dépôt voisin, `../posepilot-api`, qui porte toutes les règles métier. Langue de travail :
 français (code et identifiants en anglais, interface en français).
 
@@ -21,6 +22,7 @@ français (code et identifiants en anglais, interface en français).
 | Tout vérifier | `npm run lint && npm run typecheck && npm test && npm run build` |
 | Un test | `npx vitest run chemin/du/fichier.test.tsx` |
 | Tout lancer (base, API, front) | `docker compose up --build` depuis `../posepilot-api` → `http://localhost:3000` |
+| Dev avec connexion (spec 004) | `docker compose up -d postgres keycloak kafka` depuis `../posepilot-api`, API lancée, puis `npm run dev` (`http://localhost:5173`) ; Keycloak sur `http://localhost:8081` ; réglages publics `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID` (`.env.example`) |
 | Harnais | `bash scripts/check-harness.sh` |
 
 ## 3. Architecture et conventions
@@ -88,7 +90,7 @@ Chaque règle dit qui la vérifie. Une règle sans vérification ne compte pas.
 | Aucun `dangerouslySetInnerHTML`, aucun `eval`, `new Function` ni chaîne passée à `setTimeout` | ESLint (`react/no-danger`, `no-eval`, `no-new-func`, `@typescript-eslint/no-implied-eval`) |
 | Toute donnée de l'API s'affiche comme du texte (JSX échappe) | test « Sécurité — un nom de client contenant du HTML… » (liste des interventions) |
 | Les paramètres d'URL (filtres, recherche, dates, page) passent par une liste blanche (enums du contrat, entiers, dates réelles, texte borné) avant tout usage | `listParams.ts` et ses tests (AC-02, AC-23, AC-24) |
-| Aucun secret ni jeton dans le code, le bundle, `localStorage` ou `sessionStorage` | ESLint (`no-restricted-properties` sur les deux stockages), gitleaks en CI |
+| Aucun secret ni jeton dans le code, le bundle, `localStorage` ou `sessionStorage` (à partir de la spec 004 : jetons en mémoire ; §4 quinquies pour la seule exception, l'état transitoire du flux OIDC) | ESLint (`no-restricted-properties` sur les deux stockages), gitleaks en CI |
 | Seules des variables `VITE_*` peuvent être lues côté client, et elles sont **publiques** (recopiées dans le bundle) : jamais de secret dedans. Aucune n'est utilisée aujourd'hui | revue ; Vite n'expose rien d'autre |
 | Un message d'erreur affiché vient de `ProblemDetail.detail` ou d'un message générique, jamais d'une trace | `ErrorMessage` et `client.test.ts` (AC-13) |
 | nginx : CSP stricte tout en `'self'` (fonte auto-hébergée via `@fontsource`), `nosniff`, `Referrer-Policy`, `X-Frame-Options DENY` + `frame-ancestors 'none'`, `Permissions-Policy`, `server_tokens off`, processus non-root | [nginx.conf](nginx.conf), [Dockerfile](Dockerfile) (`USER nginx`), contrôle `curl -I` noté dans le suivi |
@@ -129,6 +131,32 @@ ce qui la vérifie ; les `AC-xx` sont ceux de la [spec 002](specs/002-rendez-vou
 | Les règles locales sont des fonctions pures dans le `validation.ts` de la feature | `validation.test.ts` (AC-26, AC-27) |
 | Les paramètres d'URL (`q`, `dateFrom`, `dateTo` compris) passent par la liste blanche | `listParams.test.ts` (AC-23, AC-24) |
 
+## 4 quinquies. Connexion, rôles, droits (à partir de la spec 004)
+
+Vocabulaire et matrice : [contrat §6](docs/contrat-api.md). Les `AC-xx` sont ceux de la
+[spec 004](specs/004-securite-roles/spec.md).
+
+| Règle | Vérifiée par |
+|---|---|
+| **Le front ne décide jamais d'un rôle ni d'un droit.** Il affiche selon ce que l'API renvoie : `Me.roles` (E10) pour le menu, `allowedTransitions`, `allowedActions`, `schedulable` pour les actions. Aucun `if (role === …)` dans un composant d'action ; le jeton n'est jamais décodé pour décider | AC-38, AC-39 ; spec 006 (AC-56), spec 007 (AC-62) |
+| **Masquer n'est pas protéger** : une URL saisie à la main charge l'écran et affiche le refus de l'API (`403`, `404`) | AC-37, AC-38 |
+| **Client public : aucun secret de client** dans le code, le bundle ou une variable `VITE_*` ; flux Authorization Code + PKCE seulement | AC-35 (test de source), gitleaks |
+| **Le mot de passe ne passe jamais par l'application** : il se saisit sur la page de Keycloak | AC-34 |
+| **Jetons en mémoire seulement.** Seule exception aux stockages du navigateur : l'état transitoire du flux (`state`, `code_verifier`, sans jeton) en `sessionStorage`, écrit par la bibliothèque, dans le seul fichier `src/shared/auth/oidc.ts` | AC-35 (`oidc.test.ts`), ESLint partout ailleurs |
+| **`src/shared/auth/` est le seul endroit qui connaît la bibliothèque OIDC** ; `client.ts` reste le seul à appeler `fetch` et joint le jeton | AC-35 |
+| **`401` : on ferme, on le dit, on ne rejoue pas** ; pas de boucle de redirection | AC-36 |
+| **CSP** : `connect-src 'self'` + l'origine exacte de Keycloak, rien d'autre ; pas d'iframe (`frame-src` absent) ; toujours aucun `unsafe-*` | AC-41 (`csp.test.ts`), contrôle navigateur dans le suivi |
+| **Un `returnTo` passe par la liste blanche** (chemin interne) : pas de redirection ouverte | AC-34 |
+
+## 4 sexies. Montants, disponibilités, notifications, indicateurs (specs 007 à 010)
+
+| Règle | Vérifiée par |
+|---|---|
+| **Aucun montant n'est calculé ici** : ni total, ni TVA, ni sous-total de ligne. L'écran affiche ceux de la réponse ; seule la conversion euros ↔ centimes de la saisie et de l'affichage est permise (`format.ts`, `parseEuros`) | spec 007, AC-58 |
+| **Aucune disponibilité n'est calculée ici** ; un conflit s'affiche, il ne se contourne pas (pas de « forcer ») | spec 008, AC-67 |
+| **Kafka est invisible du front** : il ne connaît que E36 à E38 ; un type de notification inconnu s'affiche quand même | spec 009, AC-74 |
+| **Aucun indicateur n'est calculé ici** : le tableau de bord et le planning affichent `Dashboard` et `Planning` tels que reçus ; l'état d'une demi-journée est `state` | spec 010, AC-75, AC-78 |
+
 ## 5. Workflow spec-driven (obligatoire)
 
 Déroulé détaillé : [.claude/skills/spec-to-feature/SKILL.md](.claude/skills/spec-to-feature/SKILL.md)
@@ -148,13 +176,27 @@ Déroulé détaillé : [.claude/skills/spec-to-feature/SKILL.md](.claude/skills/
 6. **Le harnais avant l'avancement** : une erreur trouvée se corrige et se protège par un
    test ou une garde avant de passer à la suite.
 
-Spec en cours : [spec 003](specs/003-material-ui/spec.md) ·
-[plan](specs/003-material-ui/plan.md) ·
-[tâches](specs/003-material-ui/tasks.md) ·
-[suivi](specs/003-material-ui/tracking.md). Specs livrées :
-[001](specs/001-ecrans-pilotage/spec.md) ([plan](specs/001-ecrans-pilotage/plan.md) : architecture),
+7. **Une spec « à faire » est annoncée, pas exigée.** Tant que la ligne de statut de son
+   `spec.md` commence par `Statut : **à faire**`, le harnais la signale (ligne `note`, verdict
+   « VERT — n spec(s) à faire ») sans exiger ses AC. Dès qu'un test cite un de ses AC ou
+   qu'une tâche `T` est cochée, le statut doit passer à « à coder » et **tous** ses AC sont
+   exigés : laisser « à faire » sur une spec commencée fait échouer le harnais. Ne jamais
+   remettre « à faire » pour repasser au vert.
+8. **Les specs se livrent dans l'ordre de leur numéro**, en parallèle de la spec de même
+   numéro de l'API ; le contrat est déjà écrit pour les deux.
+
+Dernière spec livrée : [003](specs/003-material-ui/spec.md)
+([plan](specs/003-material-ui/plan.md), [suivi](specs/003-material-ui/tracking.md)) ; avant elle
+[001](specs/001-ecrans-pilotage/spec.md) ([plan](specs/001-ecrans-pilotage/plan.md) : architecture) et
 [002](specs/002-rendez-vous-concurrence/spec.md) ([suivi](specs/002-rendez-vous-concurrence/tracking.md)).
-Vue d'ensemble : [tasks/todo.md](tasks/todo.md).
+**Prochaine spec, à faire, en attente de validation** : [004](specs/004-securite-roles/spec.md) ·
+[plan](specs/004-securite-roles/plan.md) · [tâches](specs/004-securite-roles/tasks.md) ·
+[suivi](specs/004-securite-roles/tracking.md). Puis
+[005](specs/005-clients-interventions/spec.md), [006](specs/006-intervenants-onboarding/spec.md),
+[007](specs/007-devis/spec.md), [008](specs/008-disponibilites/spec.md),
+[009](specs/009-notifications/spec.md), [010](specs/010-tableau-de-bord-planning/spec.md).
+À partir de 004, un même numéro désigne la même fonctionnalité dans les deux dépôts.
+Feuille de route et décisions : [tasks/todo.md](tasks/todo.md).
 
 ## 6. Définition du « fini »
 
@@ -181,7 +223,7 @@ Interdits, quel que soit l'outil :
 
 | Garde | Exécutée par |
 |---|---|
-| Specs complètes, AC cités par un test et définis une seule fois, liens de ce fichier, `docs/contrat-api.md` identique à celui du back et sans seconde copie dans un plan, valeurs de `Trade` en anglais | [scripts/check-harness.sh](scripts/check-harness.sh), en CI ([ci.yml](.github/workflows/ci.yml)) : vaut pour tous les outils |
+| Specs complètes, AC cités par un test et définis une seule fois (specs « à faire » signalées, §5 règle 7), liens de ce fichier, `docs/contrat-api.md` identique à celui du back et sans seconde copie dans un plan, valeurs de `Trade` en anglais | [scripts/check-harness.sh](scripts/check-harness.sh), en CI ([ci.yml](.github/workflows/ci.yml)) : vaut pour tous les outils |
 | Secrets dans l'historique | gitleaks, en CI |
 | Écriture ou lecture par le shell de `.env*` | [scripts/guard-protected-files.sh](scripts/guard-protected-files.sh), appelé avant chaque écriture ou commande shell par le hook de [.claude/settings.json](.claude/settings.json) |
 | Lecture de secrets, commandes destructives | règles `deny` de [.claude/settings.json](.claude/settings.json) et de [opencode.json](opencode.json) |
