@@ -79,5 +79,23 @@ export function inDays(days: number) {
 
 /** Capture d'écran pour docs/captures/, seulement si `E2E_CAPTURES=1` (relevé visuel d'une spec). */
 export async function capture(page: Page, name: string) {
-  if (process.env.E2E_CAPTURES === '1') await page.screenshot({ path: `docs/captures/${name}.png`, fullPage: true })
+  if (process.env.E2E_CAPTURES === '1') await page.screenshot({ path: `docs/captures/${name}.png`, fullPage: true, animations: 'disabled' }) // transitions MUI achevées (badge qui change de ton)
+}
+
+/**
+ * SIRET valide (clé de Luhn du contrat §6.6) et propre à chaque exécution : l'API refuse un SIRET déjà
+ * porté (`409 SIRET_ALREADY_USED`). Calcul indépendant de celui du front, qui est sous test.
+ */
+export function uniqueSiret(): string {
+  const base = String(Date.now() % 10 ** 13).padStart(13, '0')
+  const sum = (digits: string) => {
+    let total = 0
+    for (let index = 0; index < digits.length; index++) {
+      const digit = Number(digits[digits.length - 1 - index]) * (index % 2 === 1 ? 2 : 1)
+      total += digit > 9 ? digit - 9 : digit
+    }
+    return total
+  }
+  const check = (10 - (sum(`${base}0`) % 10)) % 10
+  return `${base}${String(check)}`
 }

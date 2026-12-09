@@ -1,8 +1,12 @@
 // Réponses simulées tirées des exemples du contrat (docs/contrat-api.md, version 3), sans champ inventé.
 import type { Artisan, Customer, Me, Page, ProblemDetail } from '../shared/api/types'
 import type { Hold, InterventionDetail, InterventionSummary } from '../features/interventions/types'
+import type { ArtisanProfile, Invitation } from '../features/artisans/types'
 
-export const artisan: Artisan = { id: 1, name: 'Atelier Martin', trade: 'KITCHEN', phone: '0612345678', active: true }
+export const artisan: Artisan = {
+  id: 1, name: 'Atelier Martin', trades: ['KITCHEN'], phone: '0612345678', active: true,
+  engagementType: 'SELF_EMPLOYED', siret: '81234567600017', onboardingStatus: 'ACTIVE',
+}
 
 export const summary: InterventionSummary = {
   id: 3,
@@ -63,6 +67,8 @@ export const me = {
   STORE: { sub: '00000000-0000-4000-8000-000000000002', name: 'Camille Dupont', roles: ['STORE'], artisanId: null, customerId: null },
   ARTISAN: { sub: '00000000-0000-4000-8000-000000000003', name: 'Atelier Martin', roles: ['ARTISAN'], artisanId: 1, customerId: null },
   CUSTOMER: { sub: '00000000-0000-4000-8000-000000000005', name: 'Mme Durand', roles: ['CUSTOMER'], artisanId: null, customerId: 4 },
+  /** `nouveau` : intervenant dont le compte n'est lié à aucune fiche (spec 006). */
+  ARTISAN_UNLINKED: { sub: '00000000-0000-4000-8000-000000000007', name: 'Nina Nouveau', roles: ['ARTISAN'], artisanId: null, customerId: null },
   NONE: { sub: '00000000-0000-4000-8000-000000000009', name: 'Sans rôle', roles: [], artisanId: null, customerId: null },
 } satisfies Record<string, Me>
 
@@ -71,3 +77,20 @@ export const customer: Customer = { id: 4, name: 'Mme Durand', email: 'durand@ex
 
 /** Client repris d'avant la spec 005 : coordonnées nulles. */
 export const legacyCustomer: Customer = { id: 5, name: 'M. Faure', email: null, phone: null, address: null }
+
+/** Contrat §2 `ArtisanProfile` (spec 006). */
+export const artisanProfile: ArtisanProfile = {
+  ...artisan,
+  version: 3,
+  linked: true,
+  documents: [
+    { type: 'DECENNIAL_INSURANCE', reference: 'AXA-2026-778899', expiresOn: '2027-06-30' },
+    { type: 'KBIS', reference: 'RCS Lyon 812 345 676', expiresOn: null },
+  ],
+  missingRequirements: [],
+  rejectionReason: null,
+  allowedActions: ['EDIT', 'SUBMIT'],
+}
+
+/** Contrat §2 `Invitation` (spec 006). */
+export const invitation: Invitation = { invitationCode: 'Q7M2-K9XD-4TPA-W3HC-N8RZ-5LVB', expiresAt: '2026-12-16T09:00:00Z' }

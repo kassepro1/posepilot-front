@@ -9,7 +9,8 @@ import type { InterventionListParams } from '../types'
 
 interface Props {
   params: InterventionListParams
-  artisans: Artisan[]
+  /** Artisans du filtre ; absent : pas de filtre « Artisan » (menu sans l'entrée « Artisans »). */
+  artisans?: Artisan[]
   /** Message sous le champ : erreur locale ou erreur de l'API pour ce paramètre. */
   errors: Partial<Record<'q' | 'dateFrom' | 'dateTo', string>>
   /** Un changement de filtre ramène toujours à la première page. */
@@ -55,20 +56,22 @@ export function InterventionFilters({ params, artisans, errors, onChange }: Prop
           </option>
         ))}
       </TextField>
-      <TextField
-        id="filter-artisan"
-        select
-        label="Artisan"
-        value={params.artisanId ?? ''}
-        onChange={(e) => { onChange({ ...params, artisanId: e.target.value || undefined, page: 0 }) }}
-      >
-        <option value="">Tous les artisans</option>
-        {artisans.map((artisan) => (
-          <option key={artisan.id} value={artisan.id}>
-            {artisan.name}
-          </option>
-        ))}
-      </TextField>
+      {artisans && (
+        <TextField
+          id="filter-artisan"
+          select
+          label="Artisan"
+          value={params.artisanId ?? ''}
+          onChange={(e) => { onChange({ ...params, artisanId: e.target.value || undefined, page: 0 }) }}
+        >
+          <option value="">Tous les artisans</option>
+          {artisans.map((artisan) => (
+            <option key={artisan.id} value={artisan.id}>
+              {artisan.name}
+            </option>
+          ))}
+        </TextField>
+      )}
       <TextField
         id="filter-from"
         label="Du"

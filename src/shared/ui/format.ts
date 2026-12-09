@@ -24,5 +24,8 @@ export const formatTime = (instant: string) => time.format(new Date(instant)).re
 /** `après-midi` → `Après-midi`. */
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
+/** `81234567600017` → `812 345 676 00017` (SIREN par groupes de trois, puis NIC). */
+export const formatSiret = (siret: string) => siret.replace(/^(\d{3})(\d{3})(\d{3})(\d{5})$/, '$1 $2 $3 $4')
+
 /** `0612345678` → `06 12 34 56 78`. */
 export const formatPhone = (phone: string) => phone.replace(/(\d{2})(?=\d)/g, '$1 ')

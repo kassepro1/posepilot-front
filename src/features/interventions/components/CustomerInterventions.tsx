@@ -16,7 +16,7 @@ export function CustomerInterventions({ customerId }: { customerId: number }) {
   if (content.length === 0) return <EmptyState>Aucune intervention pour ce client.</EmptyState>
   return (
     <>
-      <InterventionTable interventions={content} showCustomer={false} />
+      <InterventionTable interventions={content} variant="oneCustomer" />
       {totalPages > 1 && (
         <Link component={RouterLink} to={`/interventions?customerId=${id}`} variant="body2" sx={{ display: 'inline-block', mt: 2 }}>
           {`Voir les ${String(totalElements)} interventions`}

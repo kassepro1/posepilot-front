@@ -20,9 +20,9 @@ test('E2E 1 — AC-34, AC-38 : connexion réelle (code + PKCE) de chaque rôle, 
   const expected: Record<Username, { nav: string[]; home: RegExp | string }> = {
     admin: { nav: ['Interventions', 'Clients', 'Artisans'], home: '/interventions' },
     camille: { nav: ['Interventions', 'Clients', 'Artisans'], home: '/interventions' },
-    martin: { nav: ['Mes interventions'], home: '/interventions' },
-    bernard: { nav: ['Mes interventions'], home: '/interventions' },
-    nouveau: { nav: ['Mes interventions'], home: '/interventions' },
+    martin: { nav: ['Mes rendez-vous', 'Mon profil'], home: '/my/appointments' }, // espace intervenant (spec 006)
+    bernard: { nav: ['Mes rendez-vous', 'Mon profil'], home: '/my/appointments' },
+    nouveau: { nav: ['Mes rendez-vous', 'Mon profil'], home: '/my/appointments' },
     durand: { nav: ['Mes interventions'], home: '/my/interventions' }, // espace client (spec 005)
     lambert: { nav: ['Mes interventions'], home: '/my/interventions' },
   }

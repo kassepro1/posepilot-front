@@ -101,7 +101,9 @@ Jusqu'à la spec 006 : `"trade": "KITCHEN"` (un seul métier) à la place de `tr
 ```
 `linked` : un compte utilisateur est lié à la fiche. `missingRequirements` : ce qui manque pour
 soumettre (§6.5), calculé par le serveur. `allowedActions` : actions permises **à l'appelant**
-dans l'état courant ; le front n'en déduit aucune lui-même.
+dans l'état courant et pour son rôle ; le front n'en déduit aucune lui-même. `SUBMIT` y figure
+même si `missingRequirements` n'est pas vide : E20 répond alors `409 ONBOARDING_INCOMPLETE`, et le
+front affiche `missingRequirements` à côté de l'action.
 
 `Invitation` (spec 006)
 ```json
@@ -470,13 +472,18 @@ et pour E22 seulement, en plus : `"reason": "Attestation d'assurance expirée."`
 
 **E23 — générer une invitation (spec 006).** Sans corps. Renvoie un code à usage unique,
 valable 7 jours (réglage du serveur), affiché **une seule fois** ; un nouvel appel invalide
-le précédent. `409 ACCOUNT_ALREADY_LINKED` si la fiche a déjà un compte lié.
+le précédent. `409 ACCOUNT_ALREADY_LINKED` si la fiche a déjà un compte lié. Réponse `201`
+sans en-tête `Location` (le code n'est pas une ressource consultable). Le code porte 120 bits
+d'entropie ; seule son empreinte SHA-256 est stockée ; il n'est jamais journalisé.
 
 **E24 — lier mon compte à ma fiche (spec 006).** Corps : `{ "invitationCode": "…" }`.
 Lie le compte de l'appelant (rôle `ARTISAN`) à la fiche de l'invitation ; si la fiche était
 `INVITED`, elle passe `DOCUMENTS_PENDING`. Erreurs : code inconnu, expiré ou déjà utilisé →
 `400 INVITATION_INVALID` (une seule réponse pour les trois cas) ; compte de l'appelant déjà
-lié à une fiche → `409 ACCOUNT_ALREADY_LINKED`.
+lié à une fiche → `409 ACCOUNT_ALREADY_LINKED`. Ordre : le code est vérifié d'abord, puis le
+compte ; sur un `409`, rien n'est consommé et le code reste valable. Protection contre la force
+brute : entropie du code, réponse unique pour tout code non valable, usage unique, expiration,
+et limitation de débit des écritures (§6.7).
 
 ### 3.3 Clients (spec 005)
 

@@ -65,4 +65,22 @@ l'artisan proposé sans rien calculer.
 
 ### Écarts au plan
 
-(à remplir pendant l'implémentation)
+- **Navigation de l'ARTISAN** : « Mes rendez-vous » (`/my/appointments`) puis « Mon profil »
+  (`/my/profile`) remplacent « Mes interventions » (`/interventions`). Les attentes d'AC-38 dans
+  `navigation.test.ts`, `Layout.test.tsx` et E2E 1 changent en conséquence (exigé par la spec, pas un
+  affaiblissement) ; pour plusieurs rôles, l'union garde ces entrées après celles du magasin.
+- **Liste générale ouverte par un ARTISAN** (URL saisie) : E6 n'est plus appelé ni le filtre « Artisan »
+  affiché, selon la même table que le menu (`useNavigation`) ; plus de `403` en console.
+- **Code d'invitation hors de TanStack** : ni `data` ni `variables` de mutation (L15) ; la réponse de
+  E23 va dans l'état local de la fiche, le code saisi pour E24 est lu par fermeture.
+- **Partagés** : `StaleVersionNotice` déplacé dans `src/shared/ui/` (message en `children`) et
+  `localToday`/`isoDate` dans `src/shared/ui/today.ts`, pour ne pas importer une feature depuis l'autre.
+  `useLinkedArtisan` (dans `src/shared/auth/me.ts`) est la seule porte des features vers `Me.artisanId`,
+  sans lire de rôle (AC-39).
+- **`InterventionTable`** : variantes de colonnes (`all`, `oneCustomer`, `appointments`) à la place du
+  booléen `showCustomer`.
+- **`ScheduleForm`** n'affichait pas le métier de l'artisan proposé : rien à y changer.
+- **Contrat** : aucune modification. Précisions de l'orchestrateur appliquées telles quelles : `SUBMIT`
+  peut figurer avec des `missingRequirements` (le bouton reste, la liste s'affiche à côté, `409
+  ONBOARDING_INCOMPLETE` s'affiche) ; E23 sans `Location` ; E24 `400 INVITATION_INVALID` sous le champ,
+  `409 ACCOUNT_ALREADY_LINKED` en alerte.

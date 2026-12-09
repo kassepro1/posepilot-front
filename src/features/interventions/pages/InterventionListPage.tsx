@@ -16,27 +16,37 @@ import { InterventionFilters } from '../components/InterventionFilters'
 import { InterventionTable } from '../components/InterventionTable'
 import { readListParams, writeListParams } from '../listParams'
 import type { InterventionListParams } from '../types'
-import { validateDateRange } from '../validation'
+import { localToday, validateDateRange } from '../validation'
 
-/**
- * Liste des interventions. `mine` : l'espace client (spec 005), même liste préréglée : tri par date de
- * rendez-vous, ni filtres ni création, pas de colonne client. Il n'envoie pas `customerId` : l'API cloisonne.
- */
-export function InterventionListPage({ mine = false }: { mine?: boolean }) {
+/** Espaces personnels : la même liste, préréglée, sans filtre ni création. L'API cloisonne (aucun identifiant envoyé). */
+const SPACES = {
+  /** Espace client (spec 005) : tri par date de rendez-vous, pas de colonne client. */
+  customer: { title: 'Mes interventions', variant: 'oneCustomer', empty: 'Aucune intervention pour le moment.' },
+  /** Espace intervenant (spec 006) : rendez-vous à partir d'aujourd'hui (date du navigateur ; l'API tranche). */
+  artisan: { title: 'Mes rendez-vous', variant: 'appointments', empty: 'Aucun rendez-vous à venir.' },
+} as const
+
+/** Liste des interventions (magasin) ou espace personnel (`space`). */
+export function InterventionListPage({ space }: { space?: keyof typeof SPACES }) {
+  const mine = space !== undefined
   const [searchParams, setSearchParams] = useSearchParams()
   const read = readListParams(searchParams)
-  const params: InterventionListParams = mine ? { page: read.page, sort: 'SCHEDULED_ASC' } : read
+  const params: InterventionListParams = !mine ? read
+    : space === 'artisan' ? { page: read.page, sort: 'SCHEDULED_ASC', dateFrom: localToday() }
+    : { page: read.page, sort: 'SCHEDULED_ASC' }
   // Intervalle invalide : message sous « Au » et aucun appel tant qu'il n'est pas corrigé.
   const rangeError = validateDateRange(params)
   const interventions = useInterventions(params, !rangeError)
-  const artisans = useArtisans(!mine)
-  // Affichage seulement (plan 005 §3) : qui a l'entrée « Clients » voit le bouton ; l'API décide de E11.
+  // Affichage seulement (plan 005 §3, 006) : boutons et filtres suivent les entrées du menu ; l'API décide.
+  // Sans l'entrée « Artisans », E6 n'est pas appelé : il répondrait 403 (intervenant sur la liste générale).
   const navigation = useNavigation()
+  const artisanFilter = !mine && navigation.some((item) => item.to === '/artisans')
+  const artisans = useArtisans(artisanFilter)
   const canCreate = !mine && navigation.some((item) => item.to === '/customers')
   const navigate = (next: InterventionListParams) => { setSearchParams(writeListParams(next)) }
   const serverError = (field: string) => (interventions.error instanceof ApiError ? interventions.error.fieldError(field) : undefined)
   const filtered = Boolean(params.status || params.artisanId || params.customerId || params.q || params.dateFrom || params.dateTo)
-  const title = mine ? 'Mes interventions' : 'Interventions'
+  const title = space ? SPACES[space].title : 'Interventions'
 
   return (
     <>
@@ -47,7 +57,7 @@ export function InterventionListPage({ mine = false }: { mine?: boolean }) {
       {!mine && (
         <InterventionFilters
           params={params}
-          artisans={artisans.data ?? []}
+          artisans={artisanFilter ? artisans.data ?? [] : undefined}
           errors={{ q: serverError('q'), dateFrom: serverError('dateFrom'), dateTo: rangeError ?? serverError('dateTo') }}
           onChange={navigate}
         />
@@ -61,12 +71,12 @@ export function InterventionListPage({ mine = false }: { mine?: boolean }) {
         <>
           {interventions.data.content.length === 0 ? (
             <EmptyState>
-              {filtered
-                ? 'Aucune intervention ne correspond à ces filtres.'
+              {space ? SPACES[space].empty
+                : filtered ? 'Aucune intervention ne correspond à ces filtres.'
                 : 'Aucune intervention pour le moment.'}
             </EmptyState>
           ) : (
-            <InterventionTable interventions={interventions.data.content} showCustomer={!mine} />
+            <InterventionTable interventions={interventions.data.content} variant={space ? SPACES[space].variant : 'all'} />
           )}
           {interventions.data.totalElements > 0 && <Pagination
             unit="intervention"

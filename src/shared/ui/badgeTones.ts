@@ -7,4 +7,5 @@ export const BADGE_TONES = {
   ongoing: { color: 'primary' },
   done: {},
   off: { variant: 'outlined', sx: { borderStyle: 'dashed', color: 'text.secondary' } },
+  rejected: { variant: 'outlined', color: 'error' },
 } satisfies Record<string, ChipProps>

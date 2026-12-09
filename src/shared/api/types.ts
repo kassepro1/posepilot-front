@@ -10,12 +10,33 @@ export type InterventionStatus = (typeof INTERVENTION_STATUSES)[number]
 export const SLOTS = ['MORNING', 'AFTERNOON'] as const
 export type Slot = (typeof SLOTS)[number]
 
+/** Spec 006 (contrat §1). */
+export const ENGAGEMENT_TYPES = ['EMPLOYEE', 'SELF_EMPLOYED'] as const
+export type EngagementType = (typeof ENGAGEMENT_TYPES)[number]
+
+export const ONBOARDING_STATUSES = ['INVITED', 'DOCUMENTS_PENDING', 'UNDER_REVIEW', 'ACTIVE', 'REJECTED'] as const
+export type OnboardingStatus = (typeof ONBOARDING_STATUSES)[number]
+
+export const DOCUMENT_TYPES = ['DECENNIAL_INSURANCE', 'PROFESSIONAL_LIABILITY', 'KBIS', 'INSEE_NOTICE', 'EMPLOYMENT_CONTRACT'] as const
+export type DocumentType = (typeof DOCUMENT_TYPES)[number]
+
+export const REQUIREMENTS = ['TRADES', 'SIRET', 'INSURANCE', 'COMPANY_REGISTRATION', 'EMPLOYMENT_CONTRACT'] as const
+export type Requirement = (typeof REQUIREMENTS)[number]
+
+export const ARTISAN_ACTIONS = ['EDIT', 'SUBMIT', 'APPROVE', 'REJECT', 'INVITE'] as const
+export type ArtisanAction = (typeof ARTISAN_ACTIONS)[number]
+
+/** Contrat §2 `Artisan` (spec 006 : `trades`, type d'engagement, SIRET, onboarding). */
 export interface Artisan {
   id: number
   name: string
-  trade: Trade
+  trades: Trade[]
   phone: string
   active: boolean
+  engagementType: EngagementType
+  /** `null` pour un `EMPLOYEE`. */
+  siret: string | null
+  onboardingStatus: OnboardingStatus
 }
 
 export interface Page<T> {

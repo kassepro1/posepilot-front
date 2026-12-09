@@ -16,12 +16,12 @@ describe('Barre supérieure selon Me.roles', () => {
     expect(screen.getByRole('link', { name: 'Se déconnecter' })).toBeInTheDocument()
   })
 
-  it('AC-38 — ARTISAN : « Mes interventions » seulement', async () => {
+  it('AC-38 — ARTISAN : « Mes rendez-vous » et « Mon profil » seulement (spec 006)', async () => {
     mockApi({ 'GET /api/v1/interventions': page([summary]) })
     renderAt('/interventions', { me: me.ARTISAN })
 
     expect(await screen.findByText('Atelier Martin', { selector: '[data-testid="user-name"]' })).toBeInTheDocument()
-    expect(navLinks()).toEqual(['Mes interventions'])
+    expect(navLinks()).toEqual(['Mes rendez-vous', 'Mon profil'])
   })
 
   it('AC-38 — sans rôle : aucune entrée de données, un message', async () => {
@@ -56,6 +56,6 @@ describe('Barre supérieure selon Me.roles', () => {
 
     expect(await screen.findByText('Accès refusé.')).toBeInTheDocument()
     expect(server.to('GET /api/v1/artisans')).toHaveLength(1)
-    expect(navLinks()).toEqual(['Mes interventions'])
+    expect(navLinks()).toEqual(['Mes rendez-vous', 'Mon profil'])
   })
 })

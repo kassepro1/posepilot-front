@@ -10,7 +10,7 @@ import { isStaleVersion, useChangeStatus, useIntervention, useInterventionBusy, 
 import { InterventionHistory } from '../components/InterventionHistory'
 import { InterventionInfo } from '../components/InterventionInfo'
 import { ScheduleForm } from '../components/ScheduleForm'
-import { StaleVersionNotice } from '../components/StaleVersionNotice'
+import { StaleVersionNotice } from '../../../shared/ui/StaleVersionNotice'
 import { StatusActions } from '../components/StatusActions'
 
 export function InterventionDetailPage() {
@@ -49,7 +49,7 @@ export function InterventionDetailPage() {
         />
       </PageHeader>
       {isStaleVersion(changeStatus.error) ? (
-        <StaleVersionNotice onReload={() => { changeStatus.reset(); void reload() }} />
+        <StaleVersionNotice onReload={() => { changeStatus.reset(); void reload() }}>L’intervention a été modifiée entre-temps.</StaleVersionNotice>
       ) : (
         changeStatus.isError && <ErrorMessage error={changeStatus.error} />
       )}

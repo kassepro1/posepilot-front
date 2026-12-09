@@ -1,6 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { redirect, type LoaderFunctionArgs, type RouteObject, type createBrowserRouter } from 'react-router'
+import { ArtisanDetailPage } from '../features/artisans/pages/ArtisanDetailPage'
 import { ArtisansPage } from '../features/artisans/pages/ArtisansPage'
+import { MyProfilePage } from '../features/artisans/pages/MyProfilePage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { CustomerForm } from '../features/customers/components/CustomerForm'
 import { CustomerDetailPage } from '../features/customers/pages/CustomerDetailPage'
@@ -46,10 +48,14 @@ export const routes: RouteObject[] = [
         element: <NewInterventionPage newCustomerForm={(onCreated) => <CustomerForm title="Nouveau client" submitVariant="outlined" onSaved={onCreated} />} />,
       },
       { path: 'interventions/:id', Component: InterventionDetailPage },
-      { path: 'my/interventions', element: <InterventionListPage mine /> }, // espace client
+      { path: 'my/interventions', element: <InterventionListPage space="customer" /> }, // espace client
+      // Espace intervenant (spec 006).
+      { path: 'my/appointments', element: <InterventionListPage space="artisan" /> },
+      { path: 'my/profile', Component: MyProfilePage },
       { path: 'customers', Component: CustomersPage },
       { path: 'customers/:id', element: <CustomerDetailPage interventions={(customer) => <CustomerInterventions customerId={customer.id} />} /> },
       { path: 'artisans', Component: ArtisansPage },
+      { path: 'artisans/:id', Component: ArtisanDetailPage },
       { path: '*', Component: NotFoundPage },
     ],
   },

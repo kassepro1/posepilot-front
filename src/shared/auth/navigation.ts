@@ -16,7 +16,8 @@ const artisans: NavItem = { to: '/artisans', label: 'Artisans' }
 const NAVIGATION: Record<Role, NavItem[]> = {
   ADMIN: [interventions, customers, artisans],
   STORE: [interventions, customers, artisans],
-  ARTISAN: [{ to: '/interventions', label: 'Mes interventions' }],
+  // Espace intervenant (spec 006).
+  ARTISAN: [{ to: '/my/appointments', label: 'Mes rendez-vous' }, { to: '/my/profile', label: 'Mon profil' }],
   CUSTOMER: [{ to: '/my/interventions', label: 'Mes interventions' }], // espace client (spec 005)
 }
 

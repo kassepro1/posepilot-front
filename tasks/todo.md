@@ -30,11 +30,11 @@ chaque dépôt.
 - [x] `AGENTS.md` : §2, §4 quinquies (connexion, rôles, droits), §4 sexies, §5 (règles 7 et 8)
 - [x] Harnais : spec « à faire » signalée, essayé dans les deux sens ; vert
 - [ ] **Validation de Momar** : les specs, et les six décisions ⚠ ci-dessous
-- [ ] 004 → 010, dans l'ordre (004 codée et prouvée de bout en bout ; statut « livrée » à poser après revue)
+- [ ] 004 → 010, dans l'ordre (004, 005 et 006 codées et prouvées de bout en bout ; statut « livrée » à poser après revue)
 
 ### Décisions tranchées par l'architecte (2026-12-09)
 
-Une ligne, une raison. Celles marquées **⚠ à valider** engagent le métier ou le périmètre :
+Une ligne, une raison. Celles qui engagent le métier ou le périmètre sont marquées **✔ validée par Momar le 2026-12-09** :
 Momar les confirme avant le codage de la spec concernée.
 
 | # | Décision | Raison | Spec |
@@ -50,22 +50,22 @@ Momar les confirme avant le codage de la spec concernée.
 | D9 | Mots de passe des comptes de démonstration et de l'administrateur Keycloak lus dans l'environnement | aucun secret dans le dépôt, même factice dans le realm | 004 |
 | D10 | `customerName` conservé dans le contrat, `customerId` ajouté ; reprise : un client par nom distinct | pas de rupture pour le front ; la migration n'invente pas de coordonnées (homonymes fusionnés, assumé) | 005 |
 | D11 | Lien compte ↔ client par les données de démonstration seulement | pas d'invitation client demandée ; l'invitation existe pour les intervenants (D15) | 005 |
-| D12 | **⚠ à valider** — `trade` devient `trades[]` (plusieurs métiers par intervenant) | « les métiers sont déclarés » ; rupture du contrat v2 portée par la seule spec 006 | 006 |
+| D12 | **✔ validée par Momar le 2026-12-09** — `trade` devient `trades[]` (plusieurs métiers par intervenant) | « les métiers sont déclarés » ; rupture du contrat v2 portée par la seule spec 006 | 006 |
 | D13 | Artisans repris : `EMPLOYEE`, onboarding `ACTIVE` | seule valeur qui n'exige pas un SIRET inconnu ; rien ne casse en planification ; corrigible par E17 | 006 |
-| D14 | **⚠ à valider** — Pièces d'onboarding : métadonnées et date d'expiration, **sans téléversement** | un téléversement sûr (type vérifié par contenu, antivirus, stockage cloisonné) est une spec à lui seul et n'ajoute rien au parcours démontré | 006 |
-| D15 | **⚠ à valider** — Compte Keycloak créé par un administrateur dans Keycloak ; l'intervenant lie son compte par un code d'invitation à usage unique | l'API ne détient aucun secret d'administration de Keycloak ; le code prouve que le compte est celui de l'invité | 006 |
+| D14 | **✔ validée par Momar le 2026-12-09** — Pièces d'onboarding : métadonnées et date d'expiration, **sans téléversement** | un téléversement sûr (type vérifié par contenu, antivirus, stockage cloisonné) est une spec à lui seul et n'ajoute rien au parcours démontré | 006 |
+| D15 | **✔ validée par Momar le 2026-12-09** — Compte Keycloak créé par un administrateur dans Keycloak ; l'intervenant lie son compte par un code d'invitation à usage unique | l'API ne détient aucun secret d'administration de Keycloak ; le code prouve que le compte est celui de l'invité | 006 |
 | D16 | `active` conservé à côté de `onboardingStatus` ; planifiable = les deux | pas de sixième état « suspendu » à inventer | 006 |
-| D17 | **⚠ à valider** — Planifier exige un devis accepté (étape 5 de E4 et E8) | règle du métier, parcours complet à quatre rôles ; coût borné : une étape, une fabrique de test, une reprise en `V8` (devis de reprise à montant nul) | 007 |
+| D17 | **✔ validée par Momar le 2026-12-09** — Planifier exige un devis accepté (étape 5 de E4 et E8) | règle du métier, parcours complet à quatre rôles ; coût borné : une étape, une fabrique de test, une reprise en `V8` (devis de reprise à montant nul) | 007 |
 | D18 | `STORE` et `ADMIN` peuvent accepter ou refuser un devis pour le client | un client sans compte ne doit pas bloquer la planification (conséquence de D17) | 007 |
 | D19 | Expiration d'un devis lue (statut effectif), jamais écrite par une tâche | même principe que les holds ; rien à purger, rien à rater | 007 |
 | D20 | TVA par taux sur la base cumulée, arrondi demi vers le haut ; totaux non stockés | règle usuelle de facturation ; une seule source de calcul | 007 |
-| D21 | **⚠ à valider** — Personne ne force une indisponibilité sur un créneau réservé (ni `STORE`, ni `ADMIN`) | forcer laisserait un rendez-vous avec un intervenant absent et un client non prévenu ; le magasin déplanifie d'abord (liste `conflicts`) | 008 |
+| D21 | **✔ validée par Momar le 2026-12-09** — Personne ne force une indisponibilité sur un créneau réservé (ni `STORE`, ni `ADMIN`) | forcer laisserait un rendez-vous avec un intervenant absent et un client non prévenu ; le magasin déplanifie d'abord (liste `conflicts`) | 008 |
 | D22 | Verrou pessimiste sur la ligne de l'artisan pour E4, E8, E33, E34 | deux tables : aucun index ne peut tenir l'invariant ; l'optimiste ferait de faux `409` entre créneaux différents | 008 |
 | D23 | Indisponibilités par période ; modèle par défaut lundi-vendredi | un congé = une ligne ; la planification marche sans réglage | 008 |
 | D24 | Outbox par scrutation (1 s), un topic, une partition ; consommateur dans l'API, module `notification` | une instance ; idempotence par `processed_event` ; montée en gamme : `SKIP LOCKED` ou Debezium | 009 |
 | D25 | Notifications interrogées toutes les 30 s, pas de temps réel ; message écrit en français par le serveur | pas de nouvelle surface (WebSocket, CSP) ; même règle que `detail` | 009 |
 | D26 | Événements d'onboarding ajoutés aux six demandés (soumis, validé, refusé) | l'intervenant et le magasin en ont besoin ; même mécanique, coût marginal | 009 |
-| D27 | **⚠ à valider** — « À planifier cette semaine » rendu par `readyToSchedule` (devis accepté, pas encore planifiée) et `scheduledThisWeek` | une intervention non planifiée n'a pas de date : « cette semaine » ne peut porter que sur les rendez-vous | 010 |
+| D27 | **✔ validée par Momar le 2026-12-09** — « À planifier cette semaine » rendu par `readyToSchedule` (devis accepté, pas encore planifiée) et `scheduledThisWeek` | une intervention non planifiée n'a pas de date : « cette semaine » ne peut porter que sur les rendez-vous | 010 |
 | D28 | Harnais : une spec « à faire » est signalée et non exigée ; l'exemption tombe au premier AC cité ou à la première tâche cochée | sept specs d'avance ne doivent pas rougir la CI ; essayé dans les deux sens (ci-dessous) | harnais |
 
 ### Risques

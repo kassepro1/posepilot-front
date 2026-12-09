@@ -52,6 +52,6 @@ export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
-  /** Réponse `204` attendue, sans corps. */
-  delete: (path: string, options?: Options) => request<undefined>('DELETE', path, undefined, options),
+  /** Réponse `204` sans corps (par défaut), ou `200` avec un corps `T` (E19, spec 006). */
+  delete: <T = undefined>(path: string, options?: Options) => request<T>('DELETE', path, undefined, options),
 }

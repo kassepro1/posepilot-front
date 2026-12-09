@@ -175,3 +175,37 @@ suivant du même fichier (« Le métier est obligatoire » absent), alors qu'il 
 un `Test timed out` se lit comme une conséquence avant d'être corrigé.
 
 **Vérifier** : 6 exécutions de `npx vitest run` avec 4 processus `yes`, toutes vertes (suivi 005, P5).
+
+## L15 — `gcTime: 0` ne retire pas un secret du cache des mutations (2026-12-09)
+
+**Contexte** : spec 006, AC-51. Le code d'invitation était la `data` d'une `useMutation` avec `gcTime: 0`.
+Le test « traces » (stockages, URL, `queryCache`, `mutationCache`) l'a vu rouge : tant que l'écran est monté,
+la mutation, sa réponse et ses `variables` vivent dans le `MutationCache`, que tout outil de débogage ou
+tout code qui le parcourt peut lire.
+
+**Règle** : un secret à usage unique ne passe jamais par `data` ni par `variables` d'une mutation. La
+réponse est remise à l'état local de l'écran (`onIssued`), la saisie est lue par fermeture au moment de
+l'envoi (`mutate()` sans argument). Le test parcourt les deux caches, pas seulement les stockages.
+
+**Vérifier** : sabotages S4 (la mutation renvoie le code) et S5 (`onMutate` garde le code) font rougir
+AC-51 / AC-53 (suivi 006).
+
+## L16 — La frappe touche par touche d'un long texte dépasse 5 s sous charge (2026-12-09)
+
+**Contexte** : spec 006, AC-49. Le formulaire d'artisan recalcule l'aide du SIRET à chaque touche ;
+trois tests qui tapaient nom, SIRET et téléphone ont dépassé 5 s sous 4 processus `yes`.
+
+**Règle** : le clavier se prouve une fois (AC-14) ; ailleurs, un champ se remplit par `click` puis
+`paste`. Le délai par défaut ne s'allonge pas.
+
+**Vérifier** : 6 exécutions de `npx vitest run` sous charge, toutes vertes (suivi 006, P6).
+
+## L17 — Un écran n'appelle pas un endpoint que le menu n'ouvre pas (2026-12-09)
+
+**Contexte** : spec 006. La liste générale des interventions chargeait E6 (artisans, pour son filtre)
+pour tout le monde ; un ARTISAN qui l'ouvrait voyait un `403` en console à chaque visite.
+
+**Règle** : une requête annexe (filtre, liste de choix) suit la même table que le menu
+(`useNavigation`), jamais un rôle : sans l'entrée, ni appel ni contrôle. L'E2E compte les `403` reçus.
+
+**Vérifier** : AC-38 (« E6 n'est pas appelé ») et E2E 12 (`refused` et `artisanCalls` vides) ; sabotage S6.

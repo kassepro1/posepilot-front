@@ -1,6 +1,7 @@
 // Validation locale : ergonomie seulement (formats du contrat §3). L'API reste l'autorité :
 // une saisie acceptée ici peut être refusée par elle, et ce refus s'affiche.
 import type { Slot, Trade } from '../../shared/api/types'
+import { isoDate } from '../../shared/ui/today'
 import type { InterventionListParams } from './types'
 
 export interface ScheduleInput {
@@ -11,11 +12,7 @@ export interface ScheduleInput {
 
 export type ScheduleErrors = Partial<Record<keyof ScheduleInput, string>>
 
-const pad = (n: number) => String(n).padStart(2, '0')
-const isoDate = (date: Date) => `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-
-/** Date du jour du navigateur (l'API compte en Europe/Paris : elle tranche autour de minuit). */
-export const localToday = () => isoDate(new Date())
+export { localToday } from '../../shared/ui/today'
 
 /** Même jour l'année suivante ; le 29 février donne le 28, comme l'API. */
 export function oneYearAfter(iso: string): string {

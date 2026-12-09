@@ -1,6 +1,6 @@
 // Table de traduction unique : tout libellé français d'une valeur du contrat vient d'ici.
 // Un Record par enum : une valeur sans libellé ne compile pas.
-import type { InterventionStatus, Role, Slot, Trade } from '../api/types'
+import type { ArtisanAction, DocumentType, EngagementType, InterventionStatus, OnboardingStatus, Requirement, Role, Slot, Trade } from '../api/types'
 
 export const STATUS_LABELS: Record<InterventionStatus, string> = {
   TO_SCHEDULE: 'À planifier',
@@ -37,4 +37,57 @@ export const ROLE_LABELS: Record<Role, string> = {
   STORE: 'Magasin',
   ARTISAN: 'Intervenant',
   CUSTOMER: 'Client',
+}
+
+// Spec 006 : intervenants et onboarding.
+
+export const ENGAGEMENT_TYPE_LABELS: Record<EngagementType, string> = {
+  EMPLOYEE: 'Employé',
+  SELF_EMPLOYED: 'Auto-entrepreneur',
+}
+
+export const ONBOARDING_STATUS_LABELS: Record<OnboardingStatus, string> = {
+  INVITED: 'Invité',
+  DOCUMENTS_PENDING: 'Pièces attendues',
+  UNDER_REVIEW: 'À contrôler',
+  ACTIVE: 'Validé',
+  REJECTED: 'Refusé',
+}
+
+export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
+  DECENNIAL_INSURANCE: 'Assurance décennale',
+  PROFESSIONAL_LIABILITY: 'Responsabilité civile professionnelle',
+  KBIS: 'Extrait Kbis',
+  INSEE_NOTICE: 'Avis de situation INSEE',
+  EMPLOYMENT_CONTRACT: 'Contrat de travail',
+}
+
+/** Ce qui manque au dossier (`missingRequirements`, calculé par l'API). */
+export const REQUIREMENT_LABELS: Record<Requirement, string> = {
+  TRADES: 'Au moins un métier',
+  SIRET: 'Le numéro SIRET',
+  INSURANCE: 'Une assurance décennale ou RC professionnelle en cours de validité',
+  COMPANY_REGISTRATION: 'Un extrait Kbis ou un avis de situation INSEE',
+  EMPLOYMENT_CONTRACT: 'Le contrat de travail',
+}
+
+/** Libellé du bouton de chaque action de `allowedActions` (la liste vient de l'API). */
+export const ARTISAN_ACTION_LABELS: Record<ArtisanAction, string> = {
+  EDIT: 'Modifier',
+  SUBMIT: 'Soumettre le dossier',
+  APPROVE: 'Valider',
+  REJECT: 'Refuser',
+  INVITE: 'Générer un code d’invitation',
+}
+
+/** « Soumettre » vu de l'espace intervenant (même action, à la première personne). */
+export const SUBMIT_OWN_LABEL = 'Soumettre mon dossier'
+
+/**
+ * Pièces proposées à la saisie selon le type d'engagement : présentation seulement (plan 006 §2).
+ * Ce qui manque vient de `missingRequirements` ; l'API accepte ou refuse chaque pièce.
+ */
+export const DOCUMENT_TYPES_BY_ENGAGEMENT: Record<EngagementType, DocumentType[]> = {
+  SELF_EMPLOYED: ['DECENNIAL_INSURANCE', 'PROFESSIONAL_LIABILITY', 'KBIS', 'INSEE_NOTICE'],
+  EMPLOYEE: ['EMPLOYMENT_CONTRACT'],
 }

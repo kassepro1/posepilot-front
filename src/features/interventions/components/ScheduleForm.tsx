@@ -19,7 +19,7 @@ import {
 } from '../api'
 import { useSlotHold } from '../useSlotHold'
 import { localToday, oneYearAfter, validateSchedule, validateScheduleDate, type ScheduleErrors, type ScheduleInput } from '../validation'
-import { StaleVersionNotice } from './StaleVersionNotice'
+import { StaleVersionNotice } from '../../../shared/ui/StaleVersionNotice'
 
 interface Props {
   interventionId: string
@@ -109,7 +109,7 @@ export function ScheduleForm({ interventionId, version, onClose }: Props) {
         sx={{ display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 220px))' }, '& > :not(.MuiTextField-root)': { gridColumn: '1 / -1' } }}
       >
         {isStaleVersion(schedule.error) ? (
-          <StaleVersionNotice onReload={() => { schedule.reset(); void reload() }} />
+          <StaleVersionNotice onReload={() => { schedule.reset(); void reload() }}>L’intervention a été modifiée entre-temps.</StaleVersionNotice>
         ) : (
           schedule.isError && <ErrorMessage error={schedule.error} />
         )}
