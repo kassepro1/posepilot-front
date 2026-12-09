@@ -107,6 +107,12 @@ cochée échappe à ce contrôle ; il n'échappe ni à la revue ni à la défini
 
 ## En cours
 
+- [ ] **Spec 005 — Clients, création d'intervention, espace client** (`specs/005-clients-interventions/`), statut « à coder »
+  - [x] Écrans « Clients » (liste, recherche, création), fiche (coordonnées, modification, interventions), « Nouvelle intervention » (choix ou création du client), filtre client, espace client (2026-12-09)
+  - [x] AC-43 à AC-48 vus rouges puis verts ; 171 tests ; sabotages ; stables sous charge (L13, L14)
+  - [x] Suite E2E : E2E 9 (camille), E2E 10 (durand, 404) contre la vraie pile, 10/10 verts dont pile neuve ; captures 10 à 17
+  - [ ] Revue, commit (orchestrateur) ; statut « livrée »
+
 - [ ] **Spec 004 — Connexion OIDC, rôles, limitation de débit** (`specs/004-securite-roles/`), statut « à coder »
   - [x] `oidc-client-ts` 3.5.0, jetons en mémoire, `/login`, `/auth/callback`, `/logout`, en-tête `Authorization`, `401` / `403` (2026-12-09)
   - [x] Menu selon `Me.roles` (E10), actions selon l'API ; CSP `connect-src` Keycloak ; AC-34 à AC-42

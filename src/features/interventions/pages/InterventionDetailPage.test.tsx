@@ -558,5 +558,21 @@ describe('Détail d’une intervention', () => {
     await waitFor(() => { expect(api.to(RELEASE)).toHaveLength(1) })
     expect([...api.to(HOLDS), ...api.to(RELEASE)].map((c) => c.authorization)).toEqual(['Bearer test-token', 'Bearer test-token'])
   })
-})
 
+  it('AC-47 — navigation avec « Clients » (magasin) : le nom du client mène à sa fiche', async () => {
+    mockApi({ [DETAIL]: detail })
+    const { user, router } = renderAt('/interventions/3', { me: me.STORE })
+
+    await user.click(await screen.findByRole('link', { name: 'Mme Durand' }))
+    expect(router.state.location.pathname).toBe('/customers/4')
+  })
+
+  it.each([['ARTISAN', me.ARTISAN], ['CUSTOMER', me.CUSTOMER]] as const)('AC-47 — navigation sans « Clients » (%s) : le nom du client est du texte', async (_, account) => {
+    mockApi({ [DETAIL]: { ...detail, allowedTransitions: [] } })
+    renderAt('/interventions/3', { me: account })
+
+    expect(await screen.findByText('Mme Durand', { selector: 'dd' })).toBeInTheDocument()
+    await screen.findByText(account.name, { selector: '[data-testid="user-name"]' })
+    expect(screen.queryByRole('link', { name: 'Mme Durand' })).not.toBeInTheDocument()
+  })
+})

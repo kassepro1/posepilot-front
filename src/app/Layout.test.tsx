@@ -7,12 +7,12 @@ import { renderAt } from '../test/render'
 const navLinks = () => within(screen.getByRole('navigation', { name: 'Navigation principale' })).queryAllByRole('link').map((l) => l.textContent)
 
 describe('Barre supérieure selon Me.roles', () => {
-  it('AC-38 — STORE : « Interventions », « Artisans », le nom et « Se déconnecter »', async () => {
+  it('AC-38, AC-48 — STORE : « Interventions », « Clients », « Artisans », le nom et « Se déconnecter »', async () => {
     mockApi({ 'GET /api/v1/interventions': page([summary]) })
     renderAt('/interventions', { me: me.STORE })
 
     expect(await screen.findByText('Camille Dupont')).toBeInTheDocument()
-    expect(navLinks()).toEqual(['Interventions', 'Artisans'])
+    expect(navLinks()).toEqual(['Interventions', 'Clients', 'Artisans'])
     expect(screen.getByRole('link', { name: 'Se déconnecter' })).toBeInTheDocument()
   })
 
@@ -24,13 +24,22 @@ describe('Barre supérieure selon Me.roles', () => {
     expect(navLinks()).toEqual(['Mes interventions'])
   })
 
-  it.each([['CUSTOMER', me.CUSTOMER], ['sans rôle', me.NONE]])('AC-38 — %s : aucune entrée de données, un message', async (_, account) => {
+  it('AC-38 — sans rôle : aucune entrée de données, un message', async () => {
     mockApi({})
-    renderAt('/', { me: account })
+    renderAt('/', { me: me.NONE })
 
     expect(await screen.findByText('Aucun écran n’est encore disponible pour votre compte.')).toBeInTheDocument()
     expect(navLinks()).toEqual([])
     expect(screen.getByRole('link', { name: 'Se déconnecter' })).toBeInTheDocument()
+  })
+
+  it('AC-46, AC-48 — CUSTOMER : « Mes interventions » seulement, et / mène à son espace', async () => {
+    mockApi({ 'GET /api/v1/interventions': page([summary]) })
+    const { router } = renderAt('/', { me: me.CUSTOMER })
+
+    expect(await screen.findByText('INT-2026-0003')).toBeInTheDocument()
+    expect(navLinks()).toEqual(['Mes interventions'])
+    expect(router.state.location.pathname).toBe('/my/interventions')
   })
 
   it('AC-38 — STORE arrive sur les interventions depuis /', async () => {

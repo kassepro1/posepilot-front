@@ -1,24 +1,30 @@
 import Box from '@mui/material/Box'
+import Link from '@mui/material/Link'
+import { Link as RouterLink } from 'react-router'
+import { Absent } from '../../../shared/ui/Absent'
+import { descriptionListSx } from '../../../shared/ui/descriptionList'
 import { formatDateTime, formatSchedule } from '../../../shared/ui/format'
 import { TRADE_LABELS } from '../../../shared/ui/labels'
 import type { InterventionDetail } from '../types'
 
-const dl = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-  gap: '20px 32px',
-  m: 0,
-  mt: 1,
-  '& dt': { fontSize: '0.8125rem', color: 'text.secondary', mb: 0.25 },
-  '& dd': { m: 0 },
+interface Props {
+  intervention: InterventionDetail
+  /** Le nom du client mène à sa fiche (navigation qui contient « Clients ») ; sinon c'est du texte. */
+  customerLink: boolean
 }
 
-export function InterventionInfo({ intervention }: { intervention: InterventionDetail }) {
+export function InterventionInfo({ intervention, customerLink }: Props) {
   return (
-    <Box component="dl" sx={dl}>
+    <Box component="dl" sx={descriptionListSx}>
       <div>
         <dt>Client</dt>
-        <dd>{intervention.customerName}</dd>
+        <dd>
+          {customerLink ? (
+            <Link component={RouterLink} to={`/customers/${String(intervention.customerId)}`}>{intervention.customerName}</Link>
+          ) : (
+            intervention.customerName
+          )}
+        </dd>
       </div>
       <div>
         <dt>Adresse</dt>
@@ -31,7 +37,7 @@ export function InterventionInfo({ intervention }: { intervention: InterventionD
       <div>
         <dt>Rendez-vous</dt>
         <dd className="num">
-          {intervention.scheduledDate && intervention.slot ? formatSchedule(intervention.scheduledDate, intervention.slot) : <Box component="span" sx={{ color: 'text.disabled' }}>—</Box>}
+          {intervention.scheduledDate && intervention.slot ? formatSchedule(intervention.scheduledDate, intervention.slot) : <Absent />}
         </dd>
       </div>
       <div>

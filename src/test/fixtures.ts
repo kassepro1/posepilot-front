@@ -1,5 +1,5 @@
 // Réponses simulées tirées des exemples du contrat (docs/contrat-api.md, version 3), sans champ inventé.
-import type { Artisan, Me, Page, ProblemDetail } from '../shared/api/types'
+import type { Artisan, Customer, Me, Page, ProblemDetail } from '../shared/api/types'
 import type { Hold, InterventionDetail, InterventionSummary } from '../features/interventions/types'
 
 export const artisan: Artisan = { id: 1, name: 'Atelier Martin', trade: 'KITCHEN', phone: '0612345678', active: true }
@@ -7,6 +7,7 @@ export const artisan: Artisan = { id: 1, name: 'Atelier Martin', trade: 'KITCHEN
 export const summary: InterventionSummary = {
   id: 3,
   reference: 'INT-2026-0003',
+  customerId: 4,
   customerName: 'Mme Durand',
   address: '12 rue des Lilas, 69003 Lyon',
   trade: 'KITCHEN',
@@ -61,6 +62,12 @@ export const me = {
   ADMIN: { sub: '00000000-0000-4000-8000-000000000001', name: 'Administrateur', roles: ['ADMIN'], artisanId: null, customerId: null },
   STORE: { sub: '00000000-0000-4000-8000-000000000002', name: 'Camille Dupont', roles: ['STORE'], artisanId: null, customerId: null },
   ARTISAN: { sub: '00000000-0000-4000-8000-000000000003', name: 'Atelier Martin', roles: ['ARTISAN'], artisanId: 1, customerId: null },
-  CUSTOMER: { sub: '00000000-0000-4000-8000-000000000005', name: 'Mme Durand', roles: ['CUSTOMER'], artisanId: null, customerId: null },
+  CUSTOMER: { sub: '00000000-0000-4000-8000-000000000005', name: 'Mme Durand', roles: ['CUSTOMER'], artisanId: null, customerId: 4 },
   NONE: { sub: '00000000-0000-4000-8000-000000000009', name: 'Sans rôle', roles: [], artisanId: null, customerId: null },
 } satisfies Record<string, Me>
+
+/** Contrat §2 `Customer` (spec 005). */
+export const customer: Customer = { id: 4, name: 'Mme Durand', email: 'durand@example.org', phone: '0611223344', address: '12 rue des Lilas, 69003 Lyon' }
+
+/** Client repris d'avant la spec 005 : coordonnées nulles. */
+export const legacyCustomer: Customer = { id: 5, name: 'M. Faure', email: null, phone: null, address: null }

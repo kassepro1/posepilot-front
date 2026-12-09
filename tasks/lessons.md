@@ -151,3 +151,27 @@ dans le point d'entrée réel, par un test de source ou par un E2E. Une configur
 déconnexion) se prouve contre le vrai fournisseur, pas contre un faux.
 
 **Vérifier** : `auth.test.tsx` (AC-36 : `connectSession(router, queryClient)` dans `main.tsx`) ; E2E 4 et 5.
+
+## L13 — Un test de double clic qui clique « par motif » peut passer pour une autre raison (2026-12-09)
+
+**Contexte** : spec 005, AC-44. Le test cliquait deux fois sur `/Ajout/` : la réponse simulée arrivait tout de
+suite, le second clic tombait sur « Ajouter le client » d'un formulaire **vidé**, que la validation locale
+bloquait. Vert, mais pas grâce à la garde anti double soumission : le sabotage « validation ignorée » l'a montré
+(deux `POST`), le sabotage « `disabled` retiré » ne l'aurait pas fait rougir.
+
+**Règle** : un test de double soumission **retient la réponse** (promesse libérée à la main), vise le libellé
+exact de l'état en cours (« Ajout… », « Création… ») et vérifie `disabled` ; il se prouve par le sabotage de la
+garde qu'il prétend garder.
+
+**Vérifier** : retirer `disabled={save.isPending}` de `CustomerForm` fait rougir AC-44 « saisie valide » (suivi 005, P4, S11).
+
+## L14 — Un test long dépasse 5 s sous charge et ses restes cassent le suivant (2026-12-09)
+
+**Contexte** : spec 005, AC-45. Un seul test enchaînait frappe temporisée, pause de 400 ms, choix, saisie,
+envoi et navigation : 5,1 s sous charge, délai dépassé ; ses `await` restés en vol ont fait rougir le test
+suivant du même fichier (« Le métier est obligatoire » absent), alors qu'il était sain.
+
+**Règle** : un test = un comportement ; une temporisation se prouve dans son propre test. Un rouge juste après
+un `Test timed out` se lit comme une conséquence avant d'être corrigé.
+
+**Vérifier** : 6 exécutions de `npx vitest run` avec 4 processus `yes`, toutes vertes (suivi 005, P5).

@@ -1,7 +1,7 @@
 import { cleanup, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { mockApi } from '../test/api'
-import { artisan, page, summary, toSchedule } from '../test/fixtures'
+import { artisan, customer, page, summary, toSchedule } from '../test/fixtures'
 import { renderAt } from '../test/render'
 
 const controls = () => [...document.querySelectorAll('input, select')]
@@ -29,4 +29,26 @@ describe('Accessibilité des champs', () => {
     expect(controls()).toHaveLength(3)
     for (const control of controls()) expect(control).toHaveAccessibleName()
   })
+
+  it('AC-44, AC-45 — chaque champ des écrans clients, fiche en modification et nouvelle intervention a un nom accessible', async () => {
+    mockApi({ 'GET /api/v1/customers': page([customer]), 'GET /api/v1/customers/4': customer, 'GET /api/v1/interventions': page([]) })
+    renderAt('/customers')
+    await screen.findByRole('link', { name: 'Mme Durand' })
+    expect(controls()).toHaveLength(5)
+    for (const control of controls()) expect(control).toHaveAccessibleName()
+    cleanup()
+
+    const card = renderAt('/customers/4')
+    await card.user.click(await screen.findByRole('button', { name: 'Modifier' }))
+    expect(controls()).toHaveLength(4)
+    for (const control of controls()) expect(control).toHaveAccessibleName()
+    cleanup()
+
+    const { user } = renderAt('/interventions/new')
+    await screen.findByRole('option', { name: /Mme Durand/ })
+    await user.click(screen.getByRole('button', { name: 'Nouveau client' }))
+    expect(controls()).toHaveLength(8)
+    for (const control of controls()) expect(control).toHaveAccessibleName()
+  })
 })
+

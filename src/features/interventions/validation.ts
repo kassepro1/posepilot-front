@@ -1,6 +1,6 @@
 // Validation locale : ergonomie seulement (formats du contrat §3). L'API reste l'autorité :
 // une saisie acceptée ici peut être refusée par elle, et ce refus s'affiche.
-import type { Slot } from '../../shared/api/types'
+import type { Slot, Trade } from '../../shared/api/types'
 import type { InterventionListParams } from './types'
 
 export interface ScheduleInput {
@@ -44,5 +44,24 @@ export function validateSchedule(input: ScheduleInput, today: string): ScheduleE
   if (date) errors.scheduledDate = date
   if (!input.slot) errors.slot = 'Le créneau est obligatoire.'
   if (!input.artisanId) errors.artisanId = 'L’artisan est obligatoire.'
+  return errors
+}
+
+export interface NewInterventionInput {
+  customerId: number | null
+  address: string
+  trade: Trade | ''
+}
+
+export type NewInterventionErrors = Partial<Record<keyof NewInterventionInput, string>>
+
+/** Formats de E11 (contrat §3.1) : client choisi, adresse de 5 à 255 caractères, métier. */
+export function validateNewIntervention(input: NewInterventionInput): NewInterventionErrors {
+  const errors: NewInterventionErrors = {}
+  if (input.customerId === null) errors.customerId = 'Choisissez un client.'
+  const address = input.address.trim()
+  if (!address) errors.address = 'L’adresse du chantier est obligatoire.'
+  else if (address.length < 5 || address.length > 255) errors.address = 'L’adresse fait de 5 à 255 caractères.'
+  if (!input.trade) errors.trade = 'Le métier est obligatoire.'
   return errors
 }

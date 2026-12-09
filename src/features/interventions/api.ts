@@ -3,6 +3,7 @@ import { ApiError } from '../../shared/api/ApiError'
 import { api } from '../../shared/api/client'
 import type { Artisan, Page, Slot } from '../../shared/api/types'
 import type {
+  CreateInterventionRequest,
   Hold,
   HoldRequest,
   InterventionDetail,
@@ -28,9 +29,11 @@ export function useInterventions(params: InterventionListParams, enabled = true)
   const query = new URLSearchParams({ page: String(params.page) })
   if (params.status) query.set('status', params.status)
   if (params.artisanId) query.set('artisanId', params.artisanId)
+  if (params.customerId) query.set('customerId', params.customerId)
   if (params.q) query.set('q', params.q)
   if (params.dateFrom) query.set('dateFrom', params.dateFrom)
   if (params.dateTo) query.set('dateTo', params.dateTo)
+  if (params.sort) query.set('sort', params.sort)
   return useQuery({
     queryKey: interventionKeys.list(params),
     queryFn: () => api.get<Page<InterventionSummary>>(`${BASE}?${query.toString()}`),
@@ -74,6 +77,15 @@ function useInterventionMutation<TBody>(id: string, action: 'transitions' | 'sch
   return useMutation({
     mutationKey: [...interventionKeys.detail(id), action],
     mutationFn: (body: TBody) => api.post<InterventionDetail>(`${path(id)}/${action}`, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: interventionKeys.all }),
+  })
+}
+
+/** E11 : la réponse porte l'`id` de l'intervention créée. */
+export function useCreateIntervention() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: CreateInterventionRequest) => api.post<InterventionDetail>(BASE, request),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: interventionKeys.all }),
   })
 }

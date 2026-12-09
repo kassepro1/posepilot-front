@@ -18,13 +18,13 @@ async function interventionPath(page: Page, reference: string) {
 
 test('E2E 1 — AC-34, AC-38 : connexion réelle (code + PKCE) de chaque rôle, menu, nom et rôle dans la barre', async ({ browser, baseURL }) => {
   const expected: Record<Username, { nav: string[]; home: RegExp | string }> = {
-    admin: { nav: ['Interventions', 'Artisans'], home: '/interventions' },
-    camille: { nav: ['Interventions', 'Artisans'], home: '/interventions' },
+    admin: { nav: ['Interventions', 'Clients', 'Artisans'], home: '/interventions' },
+    camille: { nav: ['Interventions', 'Clients', 'Artisans'], home: '/interventions' },
     martin: { nav: ['Mes interventions'], home: '/interventions' },
     bernard: { nav: ['Mes interventions'], home: '/interventions' },
     nouveau: { nav: ['Mes interventions'], home: '/interventions' },
-    durand: { nav: [], home: '/' },
-    lambert: { nav: [], home: '/' },
+    durand: { nav: ['Mes interventions'], home: '/my/interventions' }, // espace client (spec 005)
+    lambert: { nav: ['Mes interventions'], home: '/my/interventions' },
   }
   for (const [username, { nav, home }] of Object.entries(expected) as [Username, (typeof expected)[Username]][]) {
     const context = await browser.newContext({ baseURL })
@@ -73,15 +73,16 @@ test('E2E 2 — AC-38, AC-37 : martin ne voit que ses interventions ; l’URL d�
   await expect(page.getByText('Mme Robin')).toHaveCount(0)
 })
 
+// Spec 005 : le CUSTOMER a désormais E1 (« soi ») ; l'écran de pilotage qui lui reste refusé est « Clients » (E12).
 test('E2E 3 — AC-37 : un CUSTOMER sur un écran de pilotage voit le refus 403 de l’API, session conservée', async ({ page }) => {
-  const list = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/interventions')
-  await login(page, 'durand', '/interventions') // l'écran n'est pas dans son menu : URL saisie à la main
+  const list = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/v1/customers')
+  await login(page, 'durand', '/customers') // l'écran n'est pas dans son menu : URL saisie à la main
   const refusal = await list
   expect(refusal.status()).toBe(403)
   const { detail } = (await refusal.json()) as { detail: string }
   await expect(page.getByRole('alert')).toHaveText(detail)
   await expect(page.getByTestId('user-name')).toHaveText(ACCOUNTS.durand.name)
-  expect(new URL(page.url()).pathname).toBe('/interventions')
+  expect(new URL(page.url()).pathname).toBe('/customers')
 })
 
 test('E2E 4 — AC-36 : session révoquée chez Keycloak → renouvellement refusé → /login « session expirée », sans boucle', async ({ page, request }) => {

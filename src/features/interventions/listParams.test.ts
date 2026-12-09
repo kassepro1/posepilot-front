@@ -39,3 +39,13 @@ describe('paramètres d’URL de la liste (liste blanche)', () => {
       .toBe('q=Durand&dateFrom=2026-12-01&dateTo=2026-12-31')
   })
 })
+
+describe('paramètres d’URL de la liste : client et tri (spec 005)', () => {
+  it('AC-47 — customerId : identifiant entier positif gardé, toute autre valeur écartée ; écrit dans l’URL', () => {
+    expect(readListParams(new URLSearchParams('customerId=4')).customerId).toBe('4')
+    for (const bad of ['0', '-4', 'abc', '4 OR 1=1', '<script>']) {
+      expect(readListParams(new URLSearchParams({ customerId: bad })).customerId, bad).toBeUndefined()
+    }
+    expect(writeListParams({ customerId: '4', page: 0 }).toString()).toBe('customerId=4')
+  })
+})

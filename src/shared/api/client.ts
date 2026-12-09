@@ -5,7 +5,7 @@ import type { ProblemDetail } from './types'
 // Seul fichier du dépôt qui appelle fetch. URL toujours relative : /api/v1/...
 // Joint le jeton d'accès courant (en mémoire) ; un `401` ferme la session et n'est jamais rejoué.
 
-type Method = 'GET' | 'POST' | 'DELETE'
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
 interface Options {
   /** La requête part même si la page se ferme (libération d'un hold). */
@@ -51,6 +51,7 @@ function isProblem(body: unknown): body is ProblemDetail {
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
+  put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   /** Réponse `204` attendue, sans corps. */
   delete: (path: string, options?: Options) => request<undefined>('DELETE', path, undefined, options),
 }

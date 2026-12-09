@@ -3,6 +3,8 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
 interface Props {
+  /** Nom de l'élément compté, au singulier (« intervention », « client ») ; le pluriel prend un s. */
+  unit: string
   page: number
   totalPages: number
   totalElements: number
@@ -12,11 +14,11 @@ interface Props {
 const ITEM_LABELS: Record<string, string> = { previous: 'Précédent', next: 'Suivant', first: 'Première page', last: 'Dernière page' }
 
 /** `page` de l'API commence à 0, celle de MUI à 1. */
-export function Pagination({ page, totalPages, totalElements, onPage }: Props) {
+export function Pagination({ unit, page, totalPages, totalElements, onPage }: Props) {
   return (
     <Stack component="nav" aria-label="Pagination" direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2, mt: 2 }}>
       <Typography variant="body2" color="text.secondary" className="num">
-        {totalElements} intervention{totalElements > 1 ? 's' : ''} · page {page + 1} sur {Math.max(totalPages, 1)}
+        {totalElements} {unit}{totalElements > 1 ? 's' : ''} · page {page + 1} sur {Math.max(totalPages, 1)}
       </Typography>
       <MuiPagination
         count={Math.max(totalPages, 1)}

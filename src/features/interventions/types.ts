@@ -3,6 +3,8 @@ import type { InterventionStatus, Slot, Trade } from '../../shared/api/types'
 export interface InterventionSummary {
   id: number
   reference: string
+  /** Spec 005 : la fiche client (E14). */
+  customerId: number
   customerName: string
   address: string
   trade: Trade
@@ -53,10 +55,22 @@ export interface Hold {
   heldBy: string
 }
 
+/** Corps de E11 (spec 005). */
+export interface CreateInterventionRequest {
+  customerId: number
+  address: string
+  trade: Trade
+}
+
+/** Tri de E1 (spec 005). */
+export type InterventionSort = 'CREATED_DESC' | 'SCHEDULED_ASC'
+
 /** Filtres et page de la liste, tels que lus dans l'URL (déjà validés). */
 export interface InterventionListParams {
   status?: InterventionStatus
   artisanId?: string
+  customerId?: string
+  sort?: InterventionSort
   q?: string
   dateFrom?: string
   dateTo?: string

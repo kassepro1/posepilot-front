@@ -71,4 +71,30 @@ Réponses simulées tirées des exemples du contrat (§2 `Customer`).
 
 ### Écarts au plan
 
-(à remplir pendant l'implémentation)
+Décidés pendant l'implémentation (2026-12-09) ; aucun ne touche au contrat.
+
+1. **Pas de `MyInterventionsPage.tsx`** : la route `/my/interventions` rend `InterventionListPage mine`
+   (préréglage : `sort=SCHEDULED_ASC`, pas de filtre du tout, pas de colonne client, pas de bouton,
+   pas d'appel à E6). Le plan disait déjà « pas une copie » ; le test garde le nom `MyInterventionsPage.test.tsx`.
+2. **Création d'un client sur place** dans « Nouvelle intervention » (demande de l'orchestrateur : « choix
+   **ou création** du client ») : panneau latéral « Nouveau client » qui réutilise `CustomerForm` ; le
+   client créé est choisi et son adresse préremplit le chantier. Pour ne pas importer une feature dans une
+   autre, `src/app/routes.tsx` assemble : `NewInterventionPage newCustomerForm={…}` et
+   `CustomerDetailPage interventions={…}` (props de rendu). Même motif pour la fiche client, qui affiche
+   `CustomerInterventions` (feature interventions).
+3. **Montés dans `shared`** (servent deux fois) : `api/customers.ts` (E12, E14 : liste, sélecteur, fiche,
+   libellé du filtre client), `ui/CustomerPicker.tsx` (prévu), `ui/Pagination.tsx` (prop `unit`),
+   `ui/urlParams.ts` (`normalizeQuery`, `readPage`, `POSITIVE_ID`), `ui/useSearchText.ts` (champ de
+   recherche relié à `q`, tiré de `InterventionFilters`), `ui/Absent.tsx`, `ui/descriptionList.ts`.
+4. **Filtre client de la liste** : `customerId` en liste blanche dans l'URL, envoyé à E1, affiché
+   (« Client : Mme Durand », nom lu par E14) et retirable ; on y arrive par la fiche client (« Voir les
+   N interventions » quand elles tiennent sur plus d'une page). Pas de sélecteur de client dans la barre
+   de filtres : la recherche `q` porte déjà sur le nom du client.
+5. **Retour depuis le détail** : vers la première entrée de navigation (« ← Interventions » au magasin,
+   « ← Mes interventions » pour l'intervenant et le client), au lieu de `/interventions` en dur.
+6. **`useNavigation()`** (dans `shared/auth/me.ts`) : les entrées de menu de l'utilisateur ; le lien vers
+   la fiche client et le bouton « Nouvelle intervention » s'affichent si elles contiennent `/customers`.
+   Aucun rôle dans `src/features` (le test de source d'AC-39 reste vert).
+7. **E2E 3 (spec 004)** visait `/interventions` pour prouver le `403` d'un `CUSTOMER` ; la 005 lui ouvre E1.
+   Il vise désormais `/customers` (E12, toujours refusé au client). E2E 1 : menus mis à jour (« Clients »,
+   « Mes interventions » du client).

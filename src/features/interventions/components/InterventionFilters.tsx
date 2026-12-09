@@ -1,11 +1,10 @@
 import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
-import { useEffect, useEffectEvent, useState } from 'react'
 import type { Artisan } from '../../../shared/api/types'
 import { INTERVENTION_STATUSES, type InterventionStatus } from '../../../shared/api/types'
 import { STATUS_LABELS } from '../../../shared/ui/labels'
-import { useDebouncedValue } from '../../../shared/ui/useDebouncedValue'
-import { normalizeQuery, Q_MAX_LENGTH } from '../listParams'
+import { Q_MAX_LENGTH } from '../../../shared/ui/urlParams'
+import { useSearchText } from '../../../shared/ui/useSearchText'
 import type { InterventionListParams } from '../types'
 
 interface Props {
@@ -21,19 +20,7 @@ const errorProps = (message: string | undefined) => ({ error: Boolean(message), 
 
 export function InterventionFilters({ params, artisans, errors, onChange }: Props) {
   // La frappe est immédiate dans le champ ; l'URL (donc l'appel) suit 300 ms après la dernière touche.
-  const [text, setText] = useState(params.q ?? '')
-  const [urlQuery, setUrlQuery] = useState(params.q)
-  if (params.q !== urlQuery) {
-    // q a changé par ailleurs (retour arrière) : le champ se resynchronise.
-    setUrlQuery(params.q)
-    if (normalizeQuery(text) !== params.q) setText(params.q ?? '')
-  }
-  const debouncedText = useDebouncedValue(text, 300)
-  const applySearch = useEffectEvent((value: string) => {
-    const q = normalizeQuery(value)
-    if (q !== params.q) onChange({ ...params, q, page: 0 })
-  })
-  useEffect(() => { applySearch(debouncedText) }, [debouncedText])
+  const [text, setText] = useSearchText(params.q, (q) => { onChange({ ...params, q, page: 0 }) })
 
   return (
     <Box

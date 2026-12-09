@@ -106,8 +106,10 @@ describe('Liste des interventions', () => {
     expect(screen.getByLabelText('Artisan').tagName).toBe('SELECT')
     expect(within(screen.getByRole('table')).getByText('Planifiée')).toHaveClass('MuiChip-label')
 
-    // lien d'évitement, Interventions, Artisans, Se déconnecter (spec 004), Rechercher, Statut, Artisan, Du, Au, puis la première ligne
-    for (let i = 0; i < 10; i++) await user.tab()
+    // lien d'évitement, Interventions, Clients (spec 005), Artisans, Se déconnecter (spec 004),
+    // Nouvelle intervention (spec 005), Rechercher, Statut, Artisan, Du, Au, puis la première ligne
+    await screen.findByRole('link', { name: 'Nouvelle intervention' })
+    for (let i = 0; i < 12; i++) await user.tab()
     expect(screen.getByRole('link', { name: 'INT-2026-0003' })).toHaveFocus()
   })
 
@@ -235,4 +237,19 @@ describe('Liste des interventions', () => {
     const [, row] = await screen.findAllByRole('row')
     expect(within(row as HTMLElement).getAllByRole('cell')[2]).toHaveTextContent('Revêtement de sol')
   })
+
+  it('AC-47 — filtre client porté par l’URL : customerId envoyé, nom du client affiché ; « Retirer le filtre » le retire', async () => {
+    const api = mockApi({ [LIST]: page([summary]), [ARTISANS]: [], 'GET /api/v1/customers/4': { id: 4, name: 'Mme Durand', email: null, phone: null, address: null } })
+    const { user, router } = renderAt('/interventions?customerId=4')
+    await screen.findByText('INT-2026-0003')
+
+    expect(api.to(LIST)[0]?.search.get('customerId')).toBe('4')
+    expect(await screen.findByText('Client : Mme Durand')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Retirer le filtre client' }))
+
+    await waitFor(() => { expect(api.to(LIST).at(-1)?.search.has('customerId')).toBe(false) })
+    expect(router.state.location.search).toBe('')
+    expect(screen.queryByText('Client : Mme Durand')).not.toBeInTheDocument()
+  })
 })
+

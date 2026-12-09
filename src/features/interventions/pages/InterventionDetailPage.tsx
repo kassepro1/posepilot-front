@@ -1,6 +1,7 @@
 import Link from '@mui/material/Link'
 import { useState, type ReactNode } from 'react'
 import { Link as RouterLink, useParams } from 'react-router'
+import { useNavigation } from '../../../shared/auth/me'
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage'
 import { Loading } from '../../../shared/ui/Loading'
 import { PageHeader } from '../../../shared/ui/PageHeader'
@@ -20,6 +21,8 @@ export function InterventionDetailPage() {
   const busy = useInterventionBusy(id)
   const reload = useReloadIntervention(id)
   const [scheduleOpen, setScheduleOpen] = useState(false)
+  // Affichage seulement (plan 005 §3) : même table que le menu, l'API décide des droits.
+  const customerLink = useNavigation().some((item) => item.to === '/customers')
 
   if (intervention.isPending) return <Page><Loading>Chargement de l’intervention…</Loading></Page>
   if (intervention.isError) return <Page><ErrorMessage error={intervention.error} /></Page>
@@ -51,17 +54,19 @@ export function InterventionDetailPage() {
         changeStatus.isError && <ErrorMessage error={changeStatus.error} />
       )}
       {scheduling && <ScheduleForm interventionId={id} version={data.version} onClose={() => { setScheduleOpen(false) }} />}
-      <InterventionInfo intervention={data} />
+      <InterventionInfo intervention={data} customerLink={customerLink} />
       <InterventionHistory history={data.history} />
     </Page>
   )
 }
 
+/** Retour vers la première entrée du menu (« Interventions » au magasin, « Mes interventions » ailleurs). */
 function Page({ children }: { children: ReactNode }) {
+  const back = useNavigation()[0] ?? { to: '/interventions', label: 'Interventions' }
   return (
     <>
-      <Link component={RouterLink} to="/interventions" variant="body2" underline="hover" sx={{ display: 'inline-block', mb: 1.5 }}>
-        ← Interventions
+      <Link component={RouterLink} to={back.to} variant="body2" underline="hover" sx={{ display: 'inline-block', mb: 1.5 }}>
+        ← {back.label}
       </Link>
       {children}
     </>

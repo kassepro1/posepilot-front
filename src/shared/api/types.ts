@@ -52,3 +52,12 @@ export interface Me {
   artisanId: number | null
   customerId: number | null
 }
+
+/** Fiche client (spec 005). `email`, `phone`, `address` : `null` pour un client repris d'avant la 005. */
+export interface Customer {
+  id: number
+  name: string
+  email: string | null
+  phone: string | null
+  address: string | null
+}

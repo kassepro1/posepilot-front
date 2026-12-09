@@ -333,6 +333,8 @@ Les filtres se combinent (ET). Dès qu'une borne de date est présente, les inte
 Une page au-delà de la dernière renvoie `content: []` (pas d'erreur).
 **Cloisonnement** : pour un `ARTISAN`, le filtre `artisanId` est forcé à sa fiche ; pour un
 `CUSTOMER`, `customerId` est forcé à la sienne ; la valeur envoyée est ignorée, sans erreur.
+Hors `ADMIN` et `STORE`, les filtres `artisanId` et `customerId` sont tous deux ignorés : le
+périmètre de l'appelant ne s'élargit ni ne se restreint par un filtre.
 Un compte sans fiche liée reçoit une page vide.
 
 **E2 — détail.** `404 NOT_FOUND` si l'identifiant est inconnu ou hors du périmètre de l'appelant.
@@ -401,7 +403,8 @@ pas un UUID).
 ```
 Règles : `address` de 5 à 255 caractères après suppression des espaces aux bords ; `trade`
 dans l'enum. Client inconnu → `404 NOT_FOUND`. L'intervention naît `TO_SCHEDULE` ; sa
-`reference` (`INT-<année>-<numéro sur 4 chiffres au moins>`) est attribuée par le serveur,
+`reference` (`INT-<année>-<numéro sur 4 chiffres au moins>` ; année de création, fuseau
+`Europe/Paris` ; numéro tiré d'une séquence unique qui ne repart pas à 1 chaque année) est attribuée par le serveur,
 unique, jamais réutilisée.
 
 ### 3.2 Artisans

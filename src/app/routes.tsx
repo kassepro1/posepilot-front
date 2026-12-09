@@ -2,8 +2,13 @@ import type { QueryClient } from '@tanstack/react-query'
 import { redirect, type LoaderFunctionArgs, type RouteObject, type createBrowserRouter } from 'react-router'
 import { ArtisansPage } from '../features/artisans/pages/ArtisansPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
+import { CustomerForm } from '../features/customers/components/CustomerForm'
+import { CustomerDetailPage } from '../features/customers/pages/CustomerDetailPage'
+import { CustomersPage } from '../features/customers/pages/CustomersPage'
+import { CustomerInterventions } from '../features/interventions/components/CustomerInterventions'
 import { InterventionDetailPage } from '../features/interventions/pages/InterventionDetailPage'
 import { InterventionListPage } from '../features/interventions/pages/InterventionListPage'
+import { NewInterventionPage } from '../features/interventions/pages/NewInterventionPage'
 import { completeLogin, logout, onSessionEnd } from '../shared/auth/session'
 import { Loading } from '../shared/ui/Loading'
 import { HomePage, Layout } from './Layout'
@@ -35,7 +40,15 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, Component: HomePage },
       { path: 'interventions', Component: InterventionListPage },
+      // Spec 005 : l'application assemble les features (création d'un client sur place, interventions d'un client).
+      {
+        path: 'interventions/new',
+        element: <NewInterventionPage newCustomerForm={(onCreated) => <CustomerForm title="Nouveau client" submitVariant="outlined" onSaved={onCreated} />} />,
+      },
       { path: 'interventions/:id', Component: InterventionDetailPage },
+      { path: 'my/interventions', element: <InterventionListPage mine /> }, // espace client
+      { path: 'customers', Component: CustomersPage },
+      { path: 'customers/:id', element: <CustomerDetailPage interventions={(customer) => <CustomerInterventions customerId={customer.id} />} /> },
       { path: 'artisans', Component: ArtisansPage },
       { path: '*', Component: NotFoundPage },
     ],

@@ -76,3 +76,8 @@ export function inDays(days: number) {
   date.setDate(date.getDate() + days)
   return `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
+
+/** Capture d'écran pour docs/captures/, seulement si `E2E_CAPTURES=1` (relevé visuel d'une spec). */
+export async function capture(page: Page, name: string) {
+  if (process.env.E2E_CAPTURES === '1') await page.screenshot({ path: `docs/captures/${name}.png`, fullPage: true })
+}
