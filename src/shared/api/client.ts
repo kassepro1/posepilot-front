@@ -1,0 +1,40 @@
+import { ApiError, NETWORK_ERROR } from './ApiError'
+import type { ProblemDetail } from './types'
+
+// Seul fichier du dépôt qui appelle fetch. URL toujours relative : /api/v1/...
+
+type Method = 'GET' | 'POST'
+
+async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(path, {
+      method,
+      headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, undefined, NETWORK_ERROR)
+  }
+  if (!response.ok) throw new ApiError(response.status, await readProblem(response))
+  return (await response.json()) as T
+}
+
+/** Le ProblemDetail de la réponse, ou undefined si le corps n'en est pas un (HTML d'un proxy, vide...). */
+async function readProblem(response: Response): Promise<ProblemDetail | undefined> {
+  try {
+    const body: unknown = await response.json()
+    return isProblem(body) ? body : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function isProblem(body: unknown): body is ProblemDetail {
+  return typeof body === 'object' && body !== null && typeof (body as { detail?: unknown }).detail === 'string'
+}
+
+export const api = {
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
+}

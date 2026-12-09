@@ -1,0 +1,56 @@
+# Leçons — posepilot-front
+
+À lire en début de session. Une leçon = un contexte, une règle, un moyen de la vérifier.
+Une leçon qui revient devient une garde exécutée (test ou contrôle de `check-harness.sh`).
+
+## L1 — Le schéma d'un outil se lit dans sa doc du jour (2026-12-09)
+
+**Contexte** : en écrivant `opencode.json`, le format attendu de mémoire était un objet
+`permission` avec des clés `bash` et `edit`. La doc actuelle (opencode.ai/docs/permissions)
+décrit un tableau `permissions` de règles `{action, resource, effect}`, où la dernière
+règle qui correspond l'emporte. Une configuration écrite de mémoire aurait été ignorée en
+silence : une garde qui ne garde rien.
+
+**Règle** : avant d'écrire une configuration d'outil ou d'utiliser une API de
+bibliothèque, ouvrir la doc de la version utilisée et noter la source. Vaut pour Vite 8,
+React Router 8 et TanStack Query 5.
+
+**Vérifier** : la source est citée dans le suivi de la spec.
+
+## L2 — Une garde sur `.env` attrape aussi `process.env` (2026-12-09)
+
+**Contexte** : la première règle shell écrite pour bloquer les fichiers `.env` refusait
+toute commande contenant `.env`, donc aussi `grep -r process.env src`. Une garde qui
+bloque le travail normal finit désactivée.
+
+**Règle** : une garde s'essaie dans les deux sens avant d'entrer au dépôt : ce qu'elle
+doit bloquer, et ce qu'elle doit laisser passer.
+
+**Vérifier** : `echo '{"tool_name":"Bash","tool_input":{"command":"grep -r process.env src"}}' | bash scripts/guard-protected-files.sh`
+sort en code 0 ; la même chose avec `cat .env` sort en code 2.
+
+## L3 — Un rappel `onSuccess` passé à `mutate` ne part pas si le composant est démonté (2026-12-09)
+
+**Contexte** : le formulaire de planification se fermait par `mutate(body, { onSuccess: onClose })`.
+Après succès, l'invalidation recharge le détail, `SCHEDULED` sort d'`allowedTransitions`,
+le formulaire est démonté avant le rappel : `onClose` n'est jamais appelé, l'état « ouvert »
+reste vrai et masque l'action dominante. Les tests jsdom passaient (ordre de rendu
+différent) ; seule la revue dans un navigateur l'a montré.
+
+**Règle** : un état d'interface qui dépend d'une donnée serveur se **dérive** de cette donnée
+(`scheduleOpen && allowedTransitions.includes('SCHEDULED')`) au lieu d'être remis à zéro
+par un rappel de mutation. Un écran se regarde dans un navigateur, pas seulement en jsdom.
+
+**Vérifier** : AC-09 contrôle que la première transition redevient `btn-primary` après la
+planification ; revue visuelle (capture `simule-04-planifiee.png`).
+
+## L4 — Le gabarit `create-vite` change : lire ce qu'il génère (2026-12-09)
+
+**Contexte** : `npm create vite@latest` (9.4) génère oxlint, TypeScript 7 et aucun
+`"strict"` explicite. `typescript-eslint` exige TypeScript `<6.1` et `eslint-plugin-react`
+ESLint `<10`.
+
+**Règle** : après un scaffold, relire `package.json` et les `tsconfig` ; vérifier les
+`peerDependencies` (`npm view <paquet> peerDependencies`) avant de fixer une version.
+
+**Vérifier** : `npm ls` sans `invalid` ni `UNMET PEER`.

@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+
+# Secrets : jamais suivis. Seul l'exemple l'est.
+.env
+.env.*
+!.env.example
+
+# IDE et système
+.idea/
+.vscode/
+.DS_Store
+
+# Réglages d'agent propres à la machine
+.claude/settings.local.json

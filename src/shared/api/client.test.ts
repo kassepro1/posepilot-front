@@ -1,0 +1,42 @@
+import { describe, expect, it, vi } from 'vitest'
+import { json, mockApi } from '../../test/api'
+import { problem } from '../../test/fixtures'
+import { ApiError, GENERIC_ERROR, NETWORK_ERROR } from './ApiError'
+import { api } from './client'
+
+describe('client d’API', () => {
+  it('AC-13 — renvoie le corps JSON d’une réponse 2xx et envoie le corps en JSON', async () => {
+    const server = mockApi({ 'POST /api/v1/artisans': json({ id: 7 }, 201) })
+
+    await expect(api.post('/api/v1/artisans', { name: 'A' })).resolves.toEqual({ id: 7 })
+    expect(server.to('POST /api/v1/artisans')[0]?.body).toEqual({ name: 'A' })
+  })
+
+  it('AC-13 — une réponse problem+json devient une ApiError qui porte status, code, detail et errors', async () => {
+    const body = problem(400, 'VALIDATION_ERROR', 'La requête est invalide.', '/api/v1/artisans', [
+      { field: 'phone', message: 'Le téléphone doit comporter 10 chiffres.' },
+    ])
+    mockApi({ 'POST /api/v1/artisans': json(body, 400) })
+
+    const error: unknown = await api.post('/api/v1/artisans', {}).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 400, code: 'VALIDATION_ERROR', detail: 'La requête est invalide.', errors: body.errors })
+    expect((error as ApiError).fieldError('phone')).toBe('Le téléphone doit comporter 10 chiffres.')
+  })
+
+  it('AC-13 — une réponse d’erreur qui n’est pas du JSON donne une ApiError au message générique', async () => {
+    mockApi({ 'GET /api/v1/artisans': new Response('<html>502 Bad Gateway</html>', { status: 502 }) })
+
+    const error: unknown = await api.get('/api/v1/artisans').catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 502, code: null, detail: GENERIC_ERROR, errors: [] })
+  })
+
+  it('AC-13 — une panne réseau donne une ApiError lisible, jamais la trace brute', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))))
+
+    await expect(api.get('/api/v1/artisans')).rejects.toMatchObject({ status: 0, detail: NETWORK_ERROR })
+  })
+})

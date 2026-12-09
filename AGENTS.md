@@ -1,0 +1,146 @@
+# AGENTS.md — posepilot-front
+
+Règles du dépôt pour tout agent de code (GitHub Copilot, OpenCode, Claude Code ou autre)
+et pour tout humain. Ce fichier est la seule source des règles ; les fichiers de
+configuration d'outil ne font que les faire exécuter. Les consignes explicites de
+l'humain dans la conversation priment.
+
+## 1. Identité
+
+PosePilot (nom fictif) : outil des collaborateurs en magasin pour piloter les prestations
+de pose réalisées par des artisans partenaires. Ce dépôt est le front React. L'API est un
+dépôt voisin, `../posepilot-api`, qui porte toutes les règles métier. Langue de travail :
+français (code et identifiants en anglais, interface en français).
+
+## 2. Commandes
+
+| But | Commande |
+|---|---|
+| Installer | `npm ci` |
+| Lancer en dev (proxy `/api` vers `localhost:8080`) | `npm run dev` |
+| Tout vérifier | `npm run lint && npm run typecheck && npm test && npm run build` |
+| Un test | `npx vitest run chemin/du/fichier.test.tsx` |
+| Tout lancer (base, API, front) | `docker compose up --build` depuis `../posepilot-api` → `http://localhost:3000` |
+| Harnais | `bash scripts/check-harness.sh` |
+
+## 3. Architecture et conventions
+
+React 19, Vite 8, TypeScript strict, React Router 8, TanStack Query 5, CSS simple avec
+variables. Détail dans le plan de la spec en cours.
+
+- Organisation par feature : `src/app` (router, providers, layout, thème),
+  `src/shared/{api,ui}`, `src/features/{interventions,artisans}/{api.ts,types.ts,pages,components}`.
+- **Aucune logique métier dans le front.** Il affiche les `allowedTransitions`, les
+  artisans disponibles et le `detail` des erreurs renvoyés par l'API. Un `if` qui décide
+  de ce qui est permis appartient au back.
+- `src/shared/api/client.ts` est le seul fichier qui appelle `fetch` ; toute erreur
+  devient une `ApiError` qui porte le `ProblemDetail`.
+- Une feature n'importe pas dans une autre (sauf des types). Ce qui sert deux fois monte
+  dans `shared` ; pas avant (DRY sans abstraction prématurée).
+- Pas de bibliothèque de composants, pas de `any`, pas de dépendance ajoutée pour ce que
+  la plateforme fait déjà (`<input type="date">`, `URLSearchParams`).
+- Tests : Vitest et Testing Library, `fetch` simulé (pas de MSW).
+
+**Contrat API** : la référence est le bloc `CONTRAT` de
+`../posepilot-api/specs/001-interventions-api/plan.md`. Sa copie exacte est dans
+[le plan de ce dépôt](specs/001-ecrans-pilotage/plan.md). Elle ne se modifie jamais ici.
+Types et réponses simulées se calquent sur elle, sans champ inventé.
+
+## 4. Règles d'interface
+
+Thème violet et blanc, sobre : un outil de travail. Tokens et détail dans le plan (§4).
+
+- Couleurs : uniquement les variables de `src/app/theme.css`. Aucune couleur en dur,
+  aucun dégradé. L'orange ne sert qu'au badge « À planifier ».
+- Pas de cartes partout : structurer par la typographie, l'espacement et des filets.
+- Rayon de 8px au plus ; ombres quasi absentes.
+- Une seule action dominante par écran ; pas de boutons multiples sur une ligne de table.
+- Une icône seulement si elle porte du sens.
+- Le statut ne passe jamais par la seule couleur : badge avec libellé texte.
+- Focus visible, navigation au clavier, libellé associé à chaque champ, contrastes WCAG AA.
+- États chargement, vide et erreur traités sur chaque écran.
+- Table dense et lisible, chiffres tabulaires. Barre supérieure simple, logo texte « PosePilot ».
+- Ne pas introduire un nouveau motif d'interface quand un équivalent existe déjà.
+
+## 4 bis. Sécurité d'abord (non négociable)
+
+Chaque règle dit qui la vérifie. Une règle sans vérification ne compte pas.
+
+| Règle | Vérifiée par |
+|---|---|
+| Aucun `dangerouslySetInnerHTML`, aucun `eval`, `new Function` ni chaîne passée à `setTimeout` | ESLint (`react/no-danger`, `no-eval`, `no-new-func`, `@typescript-eslint/no-implied-eval`) |
+| Toute donnée de l'API s'affiche comme du texte (JSX échappe) | test « Sécurité — un nom de client contenant du HTML… » (liste des interventions) |
+| Les paramètres d'URL (filtres, page) passent par une liste blanche (enums du contrat, entiers) avant tout usage | `listParams.ts` et ses tests (AC-02) |
+| Aucun secret ni jeton dans le code, le bundle, `localStorage` ou `sessionStorage` | ESLint (`no-restricted-properties` sur les deux stockages), gitleaks en CI |
+| Seules des variables `VITE_*` peuvent être lues côté client, et elles sont **publiques** (recopiées dans le bundle) : jamais de secret dedans. Aucune n'est utilisée aujourd'hui | revue ; Vite n'expose rien d'autre |
+| Un message d'erreur affiché vient de `ProblemDetail.detail` ou d'un message générique, jamais d'une trace | `ErrorMessage` et `client.test.ts` (AC-13) |
+| nginx : CSP stricte tout en `'self'` (fonte auto-hébergée via `@fontsource`), `nosniff`, `Referrer-Policy`, `X-Frame-Options DENY` + `frame-ancestors 'none'`, `Permissions-Policy`, `server_tokens off`, processus non-root | [nginx.conf](nginx.conf), [Dockerfile](Dockerfile) (`USER nginx`), contrôle `curl -I` noté dans le suivi |
+| Aucune dépendance avec une faille connue de gravité haute | `npm audit --audit-level=high` en CI |
+
+## 5. Workflow spec-driven (obligatoire)
+
+Déroulé détaillé : [.claude/skills/spec-to-feature/SKILL.md](.claude/skills/spec-to-feature/SKILL.md)
+(un simple fichier markdown : tout agent peut le lire, même sans mécanisme de skills).
+
+1. **Pas de code sans spec validée par l'humain.** Une spec est un dossier
+   `specs/NNN-nom/` avec `spec.md` (besoin, critères `AC-xx` en Given/When/Then),
+   `plan.md`, `tasks.md` et `tracking.md`.
+2. Tâche non triviale : annoncer le plan avant d'agir. Si ça dérape, s'arrêter et replanifier.
+3. **Chaque `AC-xx` est cité par au moins un test** (dans le nom du `it(...)`). Le test
+   s'écrit avant le code et se voit rouge avant de passer au vert.
+4. **Le suivi se met à jour à chaque étape, avec preuve** : étape cochée et datée, état
+   courant, prochaine action, commande de vérification, lignes de verdict de la sortie.
+   « Code écrit » n'est pas « vérifié ».
+5. **Un contrat se lit, il ne se devine pas** : doc de la version exacte d'une
+   bibliothèque, schéma d'un outil, contrat API. Noter la source.
+6. **Le harnais avant l'avancement** : une erreur trouvée se corrige et se protège par un
+   test ou une garde avant de passer à la suite.
+
+Spec en cours : [spec](specs/001-ecrans-pilotage/spec.md) ·
+[plan](specs/001-ecrans-pilotage/plan.md) ·
+[tâches](specs/001-ecrans-pilotage/tasks.md) ·
+[suivi](specs/001-ecrans-pilotage/tracking.md). Vue d'ensemble : [tasks/todo.md](tasks/todo.md).
+
+## 6. Définition du « fini »
+
+- Tous les AC de la spec sont cités par un test vert.
+- Lint, `typecheck`, tests et build verts ; `bash scripts/check-harness.sh` vert ; sorties dans le suivi.
+- Écran constaté dans un navigateur contre le vrai back (capture dans le suivi), règles
+  d'interface relues.
+- `tasks.md`, `tracking.md` et `tasks/todo.md` à jour. Rien de non vérifié présenté comme fait.
+
+## 7. Garde-fous
+
+Interdits, quel que soit l'outil :
+
+- lire ou écrire `.env`, `.env.*` (sauf `.env.example`) ou tout secret ; ne jamais
+  écrire de secret dans le code, un test, un log ou un commit ;
+- modifier le bloc `CONTRAT` du plan autrement que par recopie depuis le back ;
+- `git push --force`, réécrire l'historique partagé, pousser sur `main` sans revue ;
+- commande destructive : `rm -rf`, `git reset --hard`, `git clean` ;
+- désactiver, contourner ou affaiblir un test, une règle de lint, une garde ou la CI
+  pour « passer au vert » ;
+- commiter ou pousser sans demande de l'humain.
+
+**Une garde que la machine n'exécute pas n'est pas une garde.** Qui exécute quoi :
+
+| Garde | Exécutée par |
+|---|---|
+| Specs complètes, AC cités par un test, liens de ce fichier, contrat identique à celui du back | [scripts/check-harness.sh](scripts/check-harness.sh), en CI ([ci.yml](.github/workflows/ci.yml)) : vaut pour tous les outils |
+| Secrets dans l'historique | gitleaks, en CI |
+| Écriture ou lecture par le shell de `.env*` | [scripts/guard-protected-files.sh](scripts/guard-protected-files.sh), appelé avant chaque écriture ou commande shell par le hook de [.claude/settings.json](.claude/settings.json) |
+| Lecture de secrets, commandes destructives | règles `deny` de [.claude/settings.json](.claude/settings.json) et de [opencode.json](opencode.json) |
+
+Un outil sans hook local (Copilot, par exemple) reste tenu par ces règles et rattrapé
+par la CI. Ajouter un outil au projet, c'est brancher `guard-protected-files.sh` sur son
+mécanisme d'avant-exécution s'il en a un (le script lit sur son entrée standard un JSON
+`{tool_name, tool_input}` et sort en code 2 pour bloquer).
+
+Ce dépôt n'a pas de serveur MCP : l'accès en lecture à la base se fait depuis `posepilot-api`.
+
+## 8. Boucle d'apprentissage
+
+- Début de session : lire [tasks/lessons.md](tasks/lessons.md) et le suivi de la spec en cours.
+- Après une correction de l'humain ou un piège qui a coûté un cycle : ajouter une leçon
+  (contexte, règle, comment la vérifier) avant de continuer.
+- Une leçon qui revient devient une garde exécutée (test ou contrôle dans `check-harness.sh`).
