@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { json, mockApi } from '../../test/api'
-import { problem } from '../../test/fixtures'
+import { problem, unavailabilityConflict } from '../../test/fixtures'
 import { fakeOidc } from '../../test/oidc'
 import { getAccessToken, onSessionEnd } from '../auth/session'
 import { ApiError, GENERIC_ERROR, NETWORK_ERROR } from './ApiError'
@@ -25,6 +25,17 @@ describe('client d’API', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 400, code: 'VALIDATION_ERROR', detail: 'La requête est invalide.', errors: body.errors })
     expect((error as ApiError).fieldError('phone')).toBe('Le téléphone doit comporter 10 chiffres.')
+  })
+
+  it('AC-67 — 409 UNAVAILABILITY_CONFLICT : l’ApiError porte la liste conflicts telle que reçue ; vide ailleurs', async () => {
+    const body = unavailabilityConflict('/api/v1/artisans/1/unavailabilities')
+    mockApi({ 'POST /api/v1/artisans/1/unavailabilities': json(body, 409), 'POST /api/v1/artisans': json(problem(409, 'SIRET_ALREADY_USED', 'SIRET déjà utilisé.', '/api/v1/artisans'), 409) })
+
+    const conflict: unknown = await api.post('/api/v1/artisans/1/unavailabilities', {}).catch((e: unknown) => e)
+    const other: unknown = await api.post('/api/v1/artisans', {}).catch((e: unknown) => e)
+
+    expect(conflict).toMatchObject({ status: 409, code: 'UNAVAILABILITY_CONFLICT', detail: body.detail, conflicts: body.conflicts })
+    expect(other).toMatchObject({ code: 'SIRET_ALREADY_USED', conflicts: [] })
   })
 
   it('AC-13 — une réponse d’erreur qui n’est pas du JSON donne une ApiError au message générique', async () => {

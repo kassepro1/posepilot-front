@@ -43,14 +43,14 @@ describe('Espace intervenant : mes rendez-vous', () => {
     await waitFor(() => { expect(router.state.location.pathname).toBe('/my/appointments') })
   })
 
-  it('AC-55, AC-38 — un ARTISAN arrive sur « Mes rendez-vous » ; menu « Mes rendez-vous », « Mon profil »', async () => {
+  it('AC-55, AC-38 — un ARTISAN arrive sur « Mes rendez-vous » ; menu « Mes rendez-vous », « Mes disponibilités » (spec 008), « Mon profil »', async () => {
     mockApi({ [LIST]: page([summary]) })
     const { router } = renderAt('/', { me: me.ARTISAN })
 
     await screen.findByRole('table')
     expect(router.state.location.pathname).toBe('/my/appointments')
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Mes rendez-vous', 'Mon profil'])
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Mes rendez-vous', 'Mes disponibilités', 'Mon profil'])
   })
 
   it('AC-38 — un ARTISAN qui ouvre la liste générale (URL saisie) : E6 n’est pas appelé (pas de 403), pas de filtre « Artisan »', async () => {

@@ -106,9 +106,13 @@ export function ArtisanProfileView({ id, own = false }: Props) {
       <Box component="section" aria-labelledby="profile-title" sx={{ mb: 5 }}>
         <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Typography variant="h2" id="profile-title">Profil</Typography>
-          {can('EDIT') && !editOpen && (
-            <Button size="small" variant="outlined" disabled={busy} onClick={() => { setEditing(true) }}>{ARTISAN_ACTION_LABELS.EDIT}</Button>
-          )}
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'baseline' }}>
+            {/* Spec 008 : l'intervenant a « Mes disponibilités » dans son menu ; le magasin passe par la fiche. */}
+            {!own && <Link component={RouterLink} to={`/artisans/${encodeURIComponent(id)}/availability`} variant="body2">Disponibilités</Link>}
+            {can('EDIT') && !editOpen && (
+              <Button size="small" variant="outlined" disabled={busy} onClick={() => { setEditing(true) }}>{ARTISAN_ACTION_LABELS.EDIT}</Button>
+            )}
+          </Stack>
         </Stack>
         {editOpen ? (
           <Box sx={{ maxWidth: 420 }}>

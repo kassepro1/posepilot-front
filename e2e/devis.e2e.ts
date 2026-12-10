@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page, type Response } from '@playwright/test'
-import { ACCOUNTS, capture, inDays, login, navEntries, watchProblems } from './support'
+import { ACCOUNTS, capture, inDays, login, navEntries, watchProblems, weekdayFrom } from './support'
 
 // Spec 007, contre la vraie pile : devis rédigé par le magasin, accepté par le client, puis planification.
 // Données : chaque exécution crée sa propre intervention (pour « Mme Durand », cliente liée au compte durand),
@@ -135,7 +135,7 @@ test('E2E 13 — AC-57 à AC-63 : camille rédige un devis de deux lignes et l�
   await expect(quoteBlock.getByText('Accepté', { exact: true })).toBeVisible()
   await expect(page.getByText(/Planification indisponible/)).toHaveCount(0)
   await page.getByRole('button', { name: 'Planifier' }).click()
-  await page.getByLabel('Date d’intervention').fill(inDays(21))
+  await page.getByLabel('Date d’intervention').fill(inDays(weekdayFrom(21))) // jour ouvré (spec 008), après le congé de bernard de la graine (J+14 à J+20)
   await page.getByLabel('Créneau').selectOption('AFTERNOON')
   // Cuisines Bernard, jamais Atelier Martin : E2E 2 compte les rendez-vous de martin (leçon L22).
   await expect(page.getByRole('option', { name: 'Cuisines Bernard' })).toBeAttached()

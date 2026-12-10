@@ -1,6 +1,6 @@
 # Spec 008 — Disponibilités et indisponibilités des intervenants (front)
 
-Statut : **à faire** — périmètre et choix arrêtés par Momar le 2026-12-09 ; ils ne se
+Statut : **à coder** — périmètre et choix arrêtés par Momar le 2026-12-09 ; ils ne se
 rediscutent pas.
 Plan : [plan.md](plan.md) · Tâches : [tasks.md](tasks.md) · Suivi : [tracking.md](tracking.md) ·
 Contrat (version 3, copie) : [docs/contrat-api.md](../../docs/contrat-api.md) §2 (`Availability`), §3.5, §4 (`conflicts`), §5.5

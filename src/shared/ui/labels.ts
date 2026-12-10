@@ -1,6 +1,6 @@
 // Table de traduction unique : tout libellé français d'une valeur du contrat vient d'ici.
 // Un Record par enum : une valeur sans libellé ne compile pas.
-import type { ArtisanAction, DocumentType, EngagementType, InterventionStatus, OnboardingStatus, QuoteAction, QuoteStatus, Requirement, Role, Slot, Trade, VatRate } from '../api/types'
+import type { ArtisanAction, DayOfWeek, DocumentType, EngagementType, InterventionStatus, OnboardingStatus, QuoteAction, QuoteStatus, Requirement, Role, Slot, Trade, VatRate } from '../api/types'
 
 export const STATUS_LABELS: Record<InterventionStatus, string> = {
   TO_SCHEDULE: 'À planifier',
@@ -116,3 +116,19 @@ export const QUOTE_ACTION_LABELS: Record<QuoteAction, string> = {
   ACCEPT: 'Accepter le devis',
   REFUSE: 'Refuser le devis',
 }
+
+// Spec 008 : disponibilités.
+
+/** Avec une majuscule : en-tête de la grille ; « Lundi matin » est le nom accessible d'une case. */
+export const DAY_LABELS: Record<DayOfWeek, string> = {
+  MONDAY: 'Lundi',
+  TUESDAY: 'Mardi',
+  WEDNESDAY: 'Mercredi',
+  THURSDAY: 'Jeudi',
+  FRIDAY: 'Vendredi',
+  SATURDAY: 'Samedi',
+  SUNDAY: 'Dimanche',
+}
+
+/** Indisponibilité sans demi-journée (`slot: null`). */
+export const WHOLE_DAYS_LABEL = 'Journées entières'

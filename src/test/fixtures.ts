@@ -3,6 +3,7 @@ import type { Artisan, Customer, Me, Page, ProblemDetail } from '../shared/api/t
 import type { Hold, InterventionDetail, InterventionSummary } from '../features/interventions/types'
 import type { ArtisanProfile, Invitation } from '../features/artisans/types'
 import type { QuoteDetail, QuoteSummary } from '../features/quotes/types'
+import type { Availability } from '../features/availability/types'
 
 export const artisan: Artisan = {
   id: 1, name: 'Atelier Martin', trades: ['KITCHEN'], phone: '0612345678', active: true,
@@ -135,3 +136,16 @@ export const draftQuote: QuoteDetail = {
   sentAt: null,
   allowedActions: ['EDIT', 'SEND'],
 }
+
+/** Contrat §2 `Availability` (spec 008), recopié tel quel. */
+export const availability: Availability = {
+  version: 3,
+  weekly: [{ dayOfWeek: 'MONDAY', slot: 'MORNING' }, { dayOfWeek: 'MONDAY', slot: 'AFTERNOON' }],
+  unavailabilities: [{ id: 12, dateFrom: '2026-12-21', dateTo: '2027-01-01', slot: null, reason: 'Congés' }],
+}
+
+/** Contrat §4 : `409 UNAVAILABILITY_CONFLICT` et sa liste `conflicts` (exemple du contrat). */
+export const unavailabilityConflict = (instance: string): ProblemDetail => ({
+  ...problem(409, 'UNAVAILABILITY_CONFLICT', 'L’artisan a des rendez-vous sur cette période.', instance),
+  conflicts: [{ interventionId: 5, reference: 'INT-2026-0005', scheduledDate: '2026-12-22', slot: 'MORNING' }],
+})

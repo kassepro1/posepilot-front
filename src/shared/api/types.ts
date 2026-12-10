@@ -36,6 +36,10 @@ export type VatRate = (typeof VAT_RATES)[number]
 export const QUOTE_ACTIONS = ['EDIT', 'SEND', 'ACCEPT', 'REFUSE'] as const
 export type QuoteAction = (typeof QUOTE_ACTIONS)[number]
 
+/** Spec 008 (contrat §1). */
+export const DAYS_OF_WEEK = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const
+export type DayOfWeek = (typeof DAYS_OF_WEEK)[number]
+
 /** Contrat §2 `Artisan` (spec 006 : `trades`, type d'engagement, SIRET, onboarding). */
 export interface Artisan {
   id: number
@@ -70,6 +74,16 @@ export interface ProblemDetail {
   instance: string
   code: string
   errors?: FieldError[]
+  /** `409 UNAVAILABILITY_CONFLICT` seulement (spec 008, contrat §4) : les rendez-vous qui empêchent l'opération. */
+  conflicts?: Conflict[]
+}
+
+/** Rendez-vous en conflit avec une indisponibilité ou un retrait de disponibilité (contrat §4). */
+export interface Conflict {
+  interventionId: number
+  reference: string
+  scheduledDate: string
+  slot: Slot
 }
 
 export const ROLES = ['ADMIN', 'STORE', 'ARTISAN', 'CUSTOMER'] as const

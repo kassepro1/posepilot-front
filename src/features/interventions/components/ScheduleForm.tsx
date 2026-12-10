@@ -34,8 +34,8 @@ const FIELD_IDS: Record<keyof ScheduleInput, string> = {
   artisanId: 'schedule-artisan',
 }
 const DATE_CODES = ['DATE_IN_PAST', 'DATE_TOO_FAR']
-/** Le créneau a été pris entre-temps : la liste des artisans disponibles est à redemander. */
-const SLOT_TAKEN = ['SLOT_HELD', 'ARTISAN_UNAVAILABLE']
+/** Le créneau a été pris entre-temps, ou n'est plus dans les disponibilités (spec 008) : la liste est à redemander. */
+const SLOT_TAKEN = ['SLOT_HELD', 'ARTISAN_UNAVAILABLE', 'OUTSIDE_AVAILABILITY']
 
 /** Erreur de l'API visant un champ : `errors[]`, ou le `detail` d'un code de date pour le champ date. */
 function serverFieldError(error: unknown, field: keyof ScheduleInput): string | undefined {

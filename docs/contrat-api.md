@@ -563,10 +563,13 @@ demi-journée retirée → `409 UNAVAILABILITY_CONFLICT`.
 `dateFrom` et `dateTo` obligatoires, d'aujourd'hui à aujourd'hui + 1 an, `dateFrom` ≤ `dateTo`
 (erreur sur `dateTo`) ; `slot` : `null` (journées entières) ou un `Slot` (cette demi-journée
 de chaque jour) ; `reason` optionnel, 200 caractères au plus. Vérifications : `400`
-(`VALIDATION_ERROR`, `DATE_IN_PAST`, `DATE_TOO_FAR` : ils visent `dateFrom`) → `404` → un
+(`VALIDATION_ERROR`, `DATE_IN_PAST`, `DATE_TOO_FAR` : ils visent la période, §4) → `404` → un
 rendez-vous `SCHEDULED` ou `IN_PROGRESS` de l'artisan tombe dans la période →
 `409 UNAVAILABILITY_CONFLICT`. **Personne ne peut forcer** : ni l'artisan, ni `STORE`, ni
-`ADMIN` (§5.5). Deux indisponibilités peuvent se chevaucher.
+`ADMIN` (§5.5). Deux indisponibilités peuvent se chevaucher. Succès : `201` sans en-tête
+`Location`. E34 et E35 ne prennent pas de `version` et ne la changent pas ; seul E33 la vérifie
+et l'incrémente. Le `detail` du `409` donne le nombre total de rendez-vous en conflit, même
+au-delà des 20 listés dans `conflicts`.
 
 **E35 — retirer une indisponibilité.** `204` qu'elle existe encore ou non (idempotent) ;
 `404` si l'artisan est inconnu ou hors périmètre.
@@ -643,10 +646,11 @@ paramètre de requête (`name`, `phone`, `scheduledDate`, `slot`, `version`, `q`
 `size`, `siret`, `lines[0].quantity`…). `errors` peut être vide quand l'erreur ne vise aucun
 champ précis (JSON illisible). `DATE_IN_PAST` et `DATE_TOO_FAR` n'ont pas de champ `errors` :
 ils visent toujours le champ date de la requête (`scheduledDate` pour E4 et E8, `date` pour
-E5, `dateFrom` pour E34).
+E5, la période `dateFrom`–`dateTo` pour E34 : `DATE_IN_PAST` si `dateFrom` est passée,
+`DATE_TOO_FAR` si `dateFrom` ou `dateTo` dépasse aujourd'hui + 1 an).
 
 Pour `UNAVAILABILITY_CONFLICT` seulement (spec 008), un champ `conflicts` s'ajoute : les
-rendez-vous qui empêchent l'opération, triés par date puis créneau, 20 au plus :
+rendez-vous qui empêchent l'opération, triés par date, créneau puis `interventionId`, 20 au plus :
 ```json
 "conflicts": [ { "interventionId": 5, "reference": "INT-2026-0005", "scheduledDate": "2026-12-22", "slot": "MORNING" } ]
 ```
@@ -697,7 +701,7 @@ ou d'un `403` est générique : il ne dit ni pourquoi le jeton est refusé, ni q
 - Deux requêtes E3 ou E4 simultanées sur la même intervention avec la même version :
   exactement une réussit, l'autre reçoit `409 STALE_VERSION`.
 - Poser ou libérer un hold ne change pas `version`.
-- Le même mécanisme vaut pour la fiche artisan (E16 à E22, E32 à E34 : `ArtisanProfile.version`
+- Le même mécanisme vaut pour la fiche artisan (E16 à E22, E32 et E33 : `ArtisanProfile.version`
   et `Availability.version` sont la même valeur) et pour le devis (E26, E28 à E31).
 
 ### 5.2 Hold (verrou temporaire de créneau)

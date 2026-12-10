@@ -30,7 +30,7 @@ chaque dépôt.
 - [x] `AGENTS.md` : §2, §4 quinquies (connexion, rôles, droits), §4 sexies, §5 (règles 7 et 8)
 - [x] Harnais : spec « à faire » signalée, essayé dans les deux sens ; vert
 - [ ] **Validation de Momar** : les specs, et les six décisions ⚠ ci-dessous
-- [ ] 004 → 010, dans l'ordre (004 à 007 codées et prouvées de bout en bout ; statut « livrée » à poser après revue)
+- [ ] 004 → 010, dans l'ordre (004 à 008 codées et prouvées de bout en bout ; statut « livrée » à poser après revue)
 
 ### Décisions tranchées par l'architecte (2026-12-09)
 

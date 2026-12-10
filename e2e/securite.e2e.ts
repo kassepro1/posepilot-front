@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ACCOUNTS, KEYCLOAK, acceptQuoteAsStore, inDays, login, navEntries, revokeSessions, watchProblems, type Username } from './support'
+import { ACCOUNTS, KEYCLOAK, acceptQuoteAsStore, inDays, login, navEntries, revokeSessions, watchProblems, weekdayFrom, type Username } from './support'
 
 // Spec 004 (T19), contre la vraie pile : Keycloak, API, nginx du front. Un test par point demandé.
 // Données : graine de démonstration de l'API (R__seed_demo.sql), pile neuve (`down -v`) ou rejouée.
@@ -20,9 +20,9 @@ test('E2E 1 — AC-34, AC-38 : connexion réelle (code + PKCE) de chaque rôle, 
   const expected: Record<Username, { nav: string[]; home: RegExp | string }> = {
     admin: { nav: ['Interventions', 'Devis', 'Clients', 'Artisans'], home: '/interventions' }, // Devis : spec 007
     camille: { nav: ['Interventions', 'Devis', 'Clients', 'Artisans'], home: '/interventions' },
-    martin: { nav: ['Mes rendez-vous', 'Mon profil'], home: '/my/appointments' }, // espace intervenant (spec 006)
-    bernard: { nav: ['Mes rendez-vous', 'Mon profil'], home: '/my/appointments' },
-    nouveau: { nav: ['Mes rendez-vous', 'Mon profil'], home: '/my/appointments' },
+    martin: { nav: ['Mes rendez-vous', 'Mes disponibilités', 'Mon profil'], home: '/my/appointments' }, // espace intervenant (spec 006), disponibilités (008)
+    bernard: { nav: ['Mes rendez-vous', 'Mes disponibilités', 'Mon profil'], home: '/my/appointments' },
+    nouveau: { nav: ['Mes rendez-vous', 'Mes disponibilités', 'Mon profil'], home: '/my/appointments' },
     durand: { nav: ['Mes interventions', 'Mes devis'], home: '/my/interventions' }, // espace client (spec 005), devis (007)
     lambert: { nav: ['Mes interventions', 'Mes devis'], home: '/my/interventions' },
   }
@@ -145,7 +145,7 @@ test('E2E 6 — AC-41, AC-82 : parcours complet sans erreur ni violation CSP ; n
   await page.getByRole('link', { name: 'INT-2026-0001', exact: true }).click()
   await acceptQuoteAsStore(page) // spec 007 (D17) : planifier exige un devis accepté ; parcours du devis compris
   await page.getByRole('button', { name: 'Planifier' }).click()
-  await page.getByLabel('Date d’intervention').fill(inDays(10))
+  await page.getByLabel('Date d’intervention').fill(inDays(weekdayFrom(10))) // jour ouvré : semaine type par défaut (spec 008)
   await page.getByLabel('Créneau').selectOption('MORNING')
   await expect(page.getByLabel('Artisan disponible')).toBeEnabled()
   await page.getByRole('button', { name: 'Fermer' }).click()
@@ -162,7 +162,7 @@ test('E2E 7 — AC-81 : une rafale d’écritures sature nginx ; le detail du 42
   await page.getByRole('link', { name: 'INT-2026-0002', exact: true }).click()
   await acceptQuoteAsStore(page) // spec 007 (D17) : sans devis accepté, ni formulaire ni hold
   await page.getByRole('button', { name: 'Planifier' }).click()
-  await page.getByLabel('Date d’intervention').fill(inDays(10))
+  await page.getByLabel('Date d’intervention').fill(inDays(weekdayFrom(10))) // jour ouvré : semaine type par défaut (spec 008)
   await page.getByLabel('Créneau').selectOption('MORNING')
   await expect(page.getByRole('option', { name: 'Bains Moreau' })).toBeAttached()
 

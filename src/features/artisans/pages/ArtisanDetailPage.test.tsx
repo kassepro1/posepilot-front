@@ -255,3 +255,25 @@ describe('Rien que ce que l’API permet (spec 006)', () => {
     expect(document.querySelector('main img')).toBeNull()
   })
 })
+
+describe('Lien vers les disponibilités (spec 008)', () => {
+  it('AC-69 — la fiche d’un artisan porte un lien « Disponibilités » vers l’écran de cet artisan', async () => {
+    mockApi({ [PROFILE]: underReview, 'GET /api/v1/artisans/1/availability': { version: 3, weekly: [], unavailabilities: [] } })
+    const { user, router } = renderAt('/artisans/1')
+
+    const link = await screen.findByRole('link', { name: 'Disponibilités' })
+    expect(link).toHaveAttribute('href', '/artisans/1/availability')
+    await user.click(link)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Disponibilités' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/artisans/1/availability')
+  })
+
+  it('AC-69 — « Mon profil » n’a pas ce lien : l’intervenant a « Mes disponibilités » dans son menu', async () => {
+    mockApi({ [PROFILE]: artisanProfile })
+    renderAt('/my/profile', { me: me.ARTISAN })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mon profil' })).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: 'Disponibilités' })).not.toBeInTheDocument()
+  })
+})

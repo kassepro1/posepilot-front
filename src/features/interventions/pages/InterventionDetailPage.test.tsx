@@ -387,6 +387,37 @@ describe('Détail d’une intervention', () => {
     await waitFor(() => { expect(api.to(AVAILABLE).length).toBeGreaterThan(asked) })
   })
 
+  it('AC-70 — planification refusée (OUTSIDE_AVAILABILITY) : detail affiché, saisie conservée, available-artisans redemandé', async () => {
+    const refusal = problem(409, 'OUTSIDE_AVAILABILITY', 'Atelier Martin n’est pas disponible le 15/12/2026 matin.', '/api/v1/interventions/3/schedule')
+    const api = mockApi({ ...formRoutes, [SCHEDULE]: json(refusal, 409) })
+    const { user } = await openScheduleForm()
+    await choose(user)
+    const asked = api.to(AVAILABLE).length
+
+    await confirm(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(refusal.detail)
+    expect(screen.getByRole('region', { name: 'Planifier l’intervention' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Date d’intervention')).toHaveValue('2026-12-15')
+    expect(screen.getByLabelText('Créneau')).toHaveValue('MORNING')
+    expect(screen.getByLabelText('Artisan disponible')).toHaveValue('1')
+    await waitFor(() => { expect(api.to(AVAILABLE).length).toBeGreaterThan(asked) })
+    expect(api.to(SCHEDULE)).toHaveLength(1)
+  })
+
+  it('AC-70 — hold refusé (OUTSIDE_AVAILABILITY) : detail affiché, artisan vidé (aucun hold tenu), available-artisans redemandé', async () => {
+    const refusal = problem(409, 'OUTSIDE_AVAILABILITY', 'Atelier Martin n’est pas disponible le 15/12/2026 matin.', '/api/v1/interventions/3/holds')
+    const api = mockApi({ ...formRoutes, [HOLDS]: json(refusal, 409) })
+    const { user } = await openScheduleForm()
+    await choose(user)
+    const asked = api.to(AVAILABLE).length
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(refusal.detail)
+    expect(screen.getByLabelText('Artisan disponible')).toHaveValue('')
+    expect(screen.queryByText(/^Créneau réservé/)).not.toBeInTheDocument()
+    await waitFor(() => { expect(api.to(AVAILABLE).length).toBeGreaterThan(asked) })
+  })
+
   it('AC-21 — un hold expiré pendant la saisie n’empêche pas d’envoyer la planification', async () => {
     const expired = { ...hold, expiresAt: '2026-12-09T08:00:00Z' }
     const api = mockApi({ ...formRoutes, [HOLDS]: json(expired, 201), [SCHEDULE]: never })

@@ -266,3 +266,16 @@ Bernard) ; on attend un élément propre à la page d'arrivée avant de lire son
 
 **Vérifier** : la suite complète, pas le seul fichier modifié, sur une pile neuve (ordre réel des fichiers).
 
+
+## L23 — Une règle de calendrier côté API casse les E2E qui datent « dans n jours » (2026-12-10)
+
+**Constat** : spec 008, la semaine type par défaut va du lundi au vendredi. E2E 6 et E2E 7 planifiaient à
+`inDays(10)`, un dimanche le jour du codage : plus aucun artisan proposé, E2E 7 rouge pour une raison étrangère
+à ce qu'il prouve (le `429`). Le même test aurait été vert un autre jour de la semaine.
+
+**Règle** : un E2E qui planifie choisit un jour ouvré (`weekdayFrom(n)` de `e2e/support.ts`) et évite les périodes
+d'absence de la graine (bernard : J+14 à J+20) ; un E2E dépendant du jour se relit comme « vert aujourd'hui, rouge
+demain ».
+
+**Vérifier** : `grep -n "fill(inDays(" e2e/*.ts` ne montre que des dates passées par `weekdayFrom`, ou des champs
+qui ne planifient pas (validation, pièces).

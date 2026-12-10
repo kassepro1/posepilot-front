@@ -17,8 +17,12 @@ const quotes: NavItem = { to: '/quotes', label: 'Devis' } // spec 007
 const NAVIGATION: Record<Role, NavItem[]> = {
   ADMIN: [interventions, quotes, customers, artisans],
   STORE: [interventions, quotes, customers, artisans],
-  // Espace intervenant (spec 006).
-  ARTISAN: [{ to: '/my/appointments', label: 'Mes rendez-vous' }, { to: '/my/profile', label: 'Mon profil' }],
+  // Espace intervenant (spec 006) ; ses disponibilités (spec 008).
+  ARTISAN: [
+    { to: '/my/appointments', label: 'Mes rendez-vous' },
+    { to: '/my/availability', label: 'Mes disponibilités' },
+    { to: '/my/profile', label: 'Mon profil' },
+  ],
   // Espace client (spec 005) ; ses devis (spec 007).
   CUSTOMER: [{ to: '/my/interventions', label: 'Mes interventions' }, { to: '/my/quotes', label: 'Mes devis' }],
 }

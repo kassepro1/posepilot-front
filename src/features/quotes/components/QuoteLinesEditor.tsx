@@ -18,6 +18,7 @@ import { VAT_RATE_LABELS } from '../../../shared/ui/labels'
 import type { QuoteDetail, QuoteLineRequest } from '../types'
 import { hasLineErrors, lineToInput, MAX_LINES, toLineRequest, validateLines, type LineErrors, type LineInput } from '../validation'
 import { QuoteTotals } from './QuoteTotals'
+import { visuallyHidden } from '../../../shared/ui/visuallyHidden'
 
 type Field = keyof LineErrors
 
@@ -149,9 +150,6 @@ export function QuoteLinesEditor({ quote, submitLabel, pendingLabel, pending, bu
     </Box>
   )
 }
-
-/** En `sx`, `width: 1` voudrait dire 100 % : les tailles s'écrivent en pixels. */
-const visuallyHidden = { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }
 
 interface RowProps {
   line: EditedLine

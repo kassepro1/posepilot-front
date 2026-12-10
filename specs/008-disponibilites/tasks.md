@@ -11,12 +11,12 @@ test écrit, passer le statut de `spec.md` à « à coder » (le harnais vérifi
 
 - [x] A01 — `spec.md`, `plan.md`, `tasks.md`, `tracking.md` ; contrat version 3. (tous)
 
-- [ ] T01 — Types, fixtures, `DAY_LABELS`, `conflicts` dans le type du problème. (AC-70)
-- [ ] T02 — Grille hebdomadaire. (AC-65)
-- [ ] T03 — Formulaire d'indisponibilité, validation locale, erreurs serveur. (AC-66)
-- [ ] T04 — Affichage du conflit, sans contournement. (AC-67)
-- [ ] T05 — Liste et retrait. (AC-68)
-- [ ] T06 — Accès : intervenant, magasin. (AC-69)
-- [ ] T07 — `OUTSIDE_AVAILABILITY` à la planification. (AC-70)
-- [ ] T08 — Commande complète, harnais ; vrai back : `martin` pose une absence, conflit, puis `camille` déplanifie ; captures. (tous)
-- [ ] T09 — `AGENTS.md`, `tasks/lessons.md`, `tasks/todo.md`.
+- [x] T01 — Types, fixtures, `DAY_LABELS`, `conflicts` dans le type du problème. (AC-70)
+- [x] T02 — Grille hebdomadaire. (AC-65)
+- [x] T03 — Formulaire d'indisponibilité, validation locale, erreurs serveur. (AC-66)
+- [x] T04 — Affichage du conflit, sans contournement. (AC-67)
+- [x] T05 — Liste et retrait. (AC-68)
+- [x] T06 — Accès : intervenant, magasin. (AC-69)
+- [x] T07 — `OUTSIDE_AVAILABILITY` à la planification. (AC-70)
+- [x] T08 — Commande complète, harnais ; vrai back : `martin` pose une absence, conflit, puis `camille` déplanifie ; captures. (tous)
+- [x] T09 — `AGENTS.md`, `tasks/lessons.md`, `tasks/todo.md`.

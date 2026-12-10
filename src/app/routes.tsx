@@ -4,6 +4,8 @@ import { ArtisanDetailPage } from '../features/artisans/pages/ArtisanDetailPage'
 import { ArtisansPage } from '../features/artisans/pages/ArtisansPage'
 import { MyProfilePage } from '../features/artisans/pages/MyProfilePage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
+import { AvailabilityPage } from '../features/availability/pages/AvailabilityPage'
+import { MyAvailabilityPage } from '../features/availability/pages/MyAvailabilityPage'
 import { CustomerForm } from '../features/customers/components/CustomerForm'
 import { CustomerDetailPage } from '../features/customers/pages/CustomerDetailPage'
 import { CustomersPage } from '../features/customers/pages/CustomersPage'
@@ -55,10 +57,12 @@ export const routes: RouteObject[] = [
       // Espace intervenant (spec 006).
       { path: 'my/appointments', element: <InterventionListPage space="artisan" /> },
       { path: 'my/profile', Component: MyProfilePage },
+      { path: 'my/availability', Component: MyAvailabilityPage }, // spec 008
       { path: 'customers', Component: CustomersPage },
       { path: 'customers/:id', element: <CustomerDetailPage interventions={(customer) => <CustomerInterventions customerId={customer.id} />} /> },
       { path: 'artisans', Component: ArtisansPage },
       { path: 'artisans/:id', Component: ArtisanDetailPage },
+      { path: 'artisans/:id/availability', Component: AvailabilityPage }, // spec 008
       // Devis (spec 007) : la liste du magasin, celle du client, le détail commun, la création depuis une intervention.
       { path: 'quotes', Component: QuotesPage },
       { path: 'my/quotes', element: <QuotesPage mine /> },

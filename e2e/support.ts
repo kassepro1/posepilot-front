@@ -77,6 +77,18 @@ export function inDays(days: number) {
   return `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
+/**
+ * Décalage du premier jour ouvré (lundi à vendredi) à `days` jours ou après. Spec 008 : hors de la semaine type
+ * (lundi à vendredi par défaut, contrat §5.5), un créneau n'est plus proposé ; un E2E qui planifie choisit un jour ouvré.
+ */
+export function weekdayFrom(days: number): number {
+  for (let offset = days; ; offset++) {
+    const day = new Date()
+    day.setDate(day.getDate() + offset)
+    if (day.getDay() !== 0 && day.getDay() !== 6) return offset
+  }
+}
+
 /** Capture d'écran pour docs/captures/, seulement si `E2E_CAPTURES=1` (relevé visuel d'une spec). */
 export async function capture(page: Page, name: string) {
   if (process.env.E2E_CAPTURES === '1') await page.screenshot({ path: `docs/captures/${name}.png`, fullPage: true, animations: 'disabled' }) // transitions MUI achevées (badge qui change de ton)
