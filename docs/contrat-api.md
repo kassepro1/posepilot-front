@@ -577,7 +577,9 @@ au-delà des 20 listés dans `conflicts`.
 ### 3.6 Notifications (spec 009)
 
 **E36 — mes notifications.** Paramètres optionnels `unreadOnly` (`true`/`false`, défaut
-`false`), `page`, `size` (comme E1). Tri : `createdAt` décroissant puis `id` décroissant.
+`false` ; toute autre valeur → `400 VALIDATION_ERROR` sur `unreadOnly`), `page`, `size` (comme E1).
+Tri : `createdAt` décroissant puis `id` décroissant. `createdAt` d'une notification est
+l'`occurredAt` de l'événement qui l'a produite.
 L'appelant ne reçoit que les notifications qui lui sont destinées (§8.4).
 
 **E37 — nombre de non lues.** Même périmètre que E36.
@@ -983,6 +985,8 @@ décimale exacte (jamais de flottant). Exemple de référence (objet `QuoteDetai
   changement validé est publié **au moins une fois** (un doublon est possible, une perte non).
 - L'ordre est garanti par agrégat (même clé), pas entre agrégats.
 - Tout consommateur est **idempotent** sur `eventId`.
+- Un message que le consommateur ne parvient pas à traiter après ses essais n'est jamais perdu :
+  il est déposé dans le topic `posepilot.events.v1.DLT` (même clé, même valeur) pour être rejoué.
 
 ### 8.2 Enveloppe et événements (schéma version 1)
 
@@ -1028,7 +1032,10 @@ E4 n'émet que `INTERVENTION_SCHEDULED` (pas de `INTERVENTION_STATUS_CHANGED` en
 ### 8.4 Notifications dérivées
 
 Un consommateur de l'API transforme chaque événement en notifications. Un même `eventId`
-reçu deux fois ne produit ses notifications qu'**une** fois.
+reçu deux fois ne produit ses notifications qu'**une** fois. Le `message` fait 500 caractères au
+plus (tronqué avec « … », par exemple un long motif de refus). Seules les notifications
+d'onboarding portent un lien vers l'artisan ; celles d'intervention et de devis renvoient à
+l'intervention ou au devis.
 
 | Événement | Destinataires |
 |---|---|

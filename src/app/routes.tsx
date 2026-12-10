@@ -13,6 +13,7 @@ import { CustomerInterventions } from '../features/interventions/components/Cust
 import { InterventionDetailPage } from '../features/interventions/pages/InterventionDetailPage'
 import { InterventionListPage } from '../features/interventions/pages/InterventionListPage'
 import { NewInterventionPage } from '../features/interventions/pages/NewInterventionPage'
+import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
 import { NewQuotePage } from '../features/quotes/pages/NewQuotePage'
 import { QuoteDetailPage } from '../features/quotes/pages/QuoteDetailPage'
 import { QuotesPage } from '../features/quotes/pages/QuotesPage'
@@ -68,6 +69,7 @@ export const routes: RouteObject[] = [
       { path: 'my/quotes', element: <QuotesPage mine /> },
       { path: 'quotes/:id', Component: QuoteDetailPage },
       { path: 'interventions/:id/quotes/new', Component: NewQuotePage },
+      { path: 'notifications', Component: NotificationsPage }, // spec 009, tout utilisateur connecté
       { path: '*', Component: NotFoundPage },
     ],
   },

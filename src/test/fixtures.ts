@@ -4,6 +4,7 @@ import type { Hold, InterventionDetail, InterventionSummary } from '../features/
 import type { ArtisanProfile, Invitation } from '../features/artisans/types'
 import type { QuoteDetail, QuoteSummary } from '../features/quotes/types'
 import type { Availability } from '../features/availability/types'
+import type { Notification } from '../features/notifications/types'
 
 export const artisan: Artisan = {
   id: 1, name: 'Atelier Martin', trades: ['KITCHEN'], phone: '0612345678', active: true,
@@ -149,3 +150,9 @@ export const unavailabilityConflict = (instance: string): ProblemDetail => ({
   ...problem(409, 'UNAVAILABILITY_CONFLICT', 'L’artisan a des rendez-vous sur cette période.', instance),
   conflicts: [{ interventionId: 5, reference: 'INT-2026-0005', scheduledDate: '2026-12-22', slot: 'MORNING' }],
 })
+
+/** Contrat §2 `Notification` (spec 009), recopié tel quel. */
+export const notification: Notification = {
+  id: 31, type: 'QUOTE_ACCEPTED', message: 'Le devis DEV-2026-0007 (INT-2026-0003) a été accepté.',
+  interventionId: 3, quoteId: 7, artisanId: null, createdAt: '2026-12-09T10:12:00Z', read: false,
+}

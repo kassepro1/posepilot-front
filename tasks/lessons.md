@@ -279,3 +279,28 @@ demain ».
 
 **Vérifier** : `grep -n "fill(inDays(" e2e/*.ts` ne montre que des dates passées par `weekdayFrom`, ou des champs
 qui ne planifient pas (validation, pièces).
+
+## L24 — Simuler toute l'horloge fige l'écran ; ne simuler que ce que l'on mesure (2026-12-10)
+
+**Constat** : spec 009, AC-71. Avec `vi.useFakeTimers()` sur `setTimeout` et `setInterval`, la requête E37 partait,
+sa réponse était dans le cache de TanStack Query, mais le lien gardait « Notifications » sans nombre : le rendu
+attendait une tâche que l'horloge simulée et les tâches réelles (`setImmediate`, lecture du corps de la réponse)
+ne faisaient pas avancer ensemble. Un essai isolé passait, le même dans un `describe` échouait : aucun signal fiable.
+
+**Règle** : pour prouver un rythme, ne simuler que la minuterie qui le porte (`toFake: ['setInterval',
+'clearInterval']` pour `refetchInterval`) ; `setTimeout` reste réel, donc `findBy`, `waitFor` et les notifications
+de TanStack Query marchent comme ailleurs. Une assertion négative (« pas d'appel ») suit une courte attente réelle.
+
+**Vérifier** : `src/app/Layout.test.tsx` (« interrogation périodique ») vert ; sabotages S1 à S3 du suivi 009 rouges.
+
+## L25 — Un E2E sur un événement asynchrone attend borné et part d'un état qu'il a lui-même posé (2026-12-10)
+
+**Constat** : spec 009. Une notification passe par l'outbox, Kafka et le consommateur, puis par une interrogation de
+30 s : rien n'est immédiat, et le compte `durand` a déjà des notifications laissées par les E2E précédents (ordre des
+fichiers). « La pastille passe à 1 » n'est vrai que si l'on a d'abord tout lu, après l'arrivée des événements déjà émis.
+
+**Règle** : attendre l'arrivée d'un événement par une attente bornée (`toPass`, `toHaveAccessibleName` avec un délai
+nommé) ; poser l'état de départ par l'écran sous test (tout marquer comme lu) après avoir vu arriver ce qu'on a
+soi-même provoqué ; jamais un `waitForTimeout`.
+
+**Vérifier** : `e2e/notifications.e2e.ts` (E2E 18) vert seul et dans la suite complète, sur pile neuve.

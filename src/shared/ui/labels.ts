@@ -132,3 +132,15 @@ export const DAY_LABELS: Record<DayOfWeek, string> = {
 
 /** Indisponibilité sans demi-journée (`slot: null`). */
 export const WHOLE_DAYS_LABEL = 'Journées entières'
+
+// Spec 009 : notifications. Le texte d'une notification est son `message`, écrit par l'API : aucun libellé par type.
+
+export const NOTIFICATIONS_LABEL = 'Notifications'
+
+/** Marque d'une notification non lue (le statut ne passe jamais par la seule couleur). */
+export const UNREAD_LABEL = 'Non lue'
+export const READ_LABEL = 'Lue'
+
+/** Nom accessible du lien de la barre : « Notifications, 3 non lues », « Notifications, 1 non lue », « Notifications » à 0. */
+export const notificationsLinkLabel = (count: number) =>
+  count > 0 ? `${NOTIFICATIONS_LABEL}, ${String(count)} ${count > 1 ? 'non lues' : 'non lue'}` : NOTIFICATIONS_LABEL

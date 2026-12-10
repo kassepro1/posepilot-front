@@ -89,7 +89,8 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-      - name: Pile (postgres, keycloak, api, front), attendue « healthy »
+      # Spec 009 : le compose de l'API compte Kafka ; --wait l'attend comme les autres (healthcheck nc, ~20 s).
+      - name: Pile (postgres, keycloak, kafka, api, front), attendue « healthy »
         working-directory: posepilot-api
         run: docker compose -p posepilot-e2e --env-file .env.example up -d --build --wait --wait-timeout 600
       - name: Suite E2E

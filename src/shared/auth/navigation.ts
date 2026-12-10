@@ -36,3 +36,8 @@ export function navigationFor(roles: readonly Role[]): NavItem[] {
   }
   return [...items.values()]
 }
+
+/** Lien « Notifications » de la barre (spec 009) : E36 à E38 sont ouverts aux quatre rôles (contrat §6.3), à personne sans rôle. */
+const NOTIFIED: Record<Role, boolean> = { ADMIN: true, STORE: true, ARTISAN: true, CUSTOMER: true }
+
+export const hasNotifications = (roles: readonly Role[]) => roles.some((role) => NOTIFIED[role])

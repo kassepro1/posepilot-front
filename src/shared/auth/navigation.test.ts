@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { navigationFor } from './navigation'
+import { hasNotifications, navigationFor } from './navigation'
 
 const labels = (roles: Parameters<typeof navigationFor>[0]) => navigationFor(roles).map((item) => `${item.label} ${item.to}`)
 
@@ -28,5 +28,12 @@ describe('Navigation selon les rôles de E10', () => {
     expect(labels(['STORE']).filter((entry) => entry.includes('quotes'))).toEqual(['Devis /quotes'])
     expect(labels(['CUSTOMER']).filter((entry) => entry.includes('quotes'))).toEqual(['Mes devis /my/quotes'])
     expect(labels(['ARTISAN']).some((entry) => entry.includes('quotes'))).toBe(false)
+  })
+})
+
+describe('Lien « Notifications » de la barre (spec 009)', () => {
+  it('AC-71 — pour les quatre rôles (E36 à E38 leur sont ouverts) ; pas sans rôle', () => {
+    for (const role of ['ADMIN', 'STORE', 'ARTISAN', 'CUSTOMER'] as const) expect(hasNotifications([role])).toBe(true)
+    expect(hasNotifications([])).toBe(false)
   })
 })

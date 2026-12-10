@@ -107,6 +107,12 @@ cochée échappe à ce contrôle ; il n'échappe ni à la revue ni à la défini
 
 ## En cours
 
+- [ ] **Spec 009 — Notifications** (`specs/009-notifications/`), statut « à coder »
+  - [x] Lien « Notifications » de la barre (nombre de E37 interrogé toutes les 30 s, onglet visible, arrêt sur refus), écran paginé avec filtre « Non lues seulement », lecture (E38) et lien vers la cible (2026-12-10)
+  - [x] AC-71 à AC-74 vus rouges puis verts ; 407 tests ; 13 sabotages ; stables sous charge ; horloge simulée (L24)
+  - [x] Suite E2E : E2E 18 (camille envoie, la pastille de durand passe à 1 par Kafka et l'interrogation, lecture → 0), E2E 19 (acceptation → pastille du magasin ; lecture détournée → 404) ; 19/19 sur pile neuve avec Kafka ; captures 45 à 49
+  - [ ] Revue, commit (orchestrateur) ; statut « livrée »
+
 - [ ] **Spec 007 — Devis** (`specs/007-devis/`), statut « à coder »
   - [x] Liste des devis (magasin, « Mes devis » client), brouillon (éditeur de lignes), envoi, décision avec confirmation, bloc « Devis » et `schedulable` sur le détail d'intervention (2026-12-10)
   - [x] AC-57 à AC-64 vus rouges puis verts ; 337 tests ; 8 sabotages ; stables sous charge ; aucun montant calculé (garde de source)

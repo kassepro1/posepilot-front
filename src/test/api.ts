@@ -37,10 +37,12 @@ export const sequence = (...replies: unknown[]) => new Sequence(replies)
 /**
  * Remplace fetch. Les réponses sont indexées par « MÉTHODE /chemin » (sans la requête).
  * Une valeur est un corps JSON 200, une Response, une fonction qui en rend une, ou une `sequence`.
- * Un appel non prévu fait échouer le test. `GET /api/v1/me` répond par défaut le `Me` de `renderAt`.
+ * Un appel non prévu fait échouer le test. `GET /api/v1/me` répond par défaut le `Me` de `renderAt`,
+ * `GET /api/v1/notifications/unread-count` `{ count: 0 }`.
  */
 export function mockApi(overrides: Record<string, unknown>) {
-  const routes: Record<string, unknown> = { 'GET /api/v1/me': () => json(me), ...overrides }
+  // Spec 009 : la barre de toute session interroge E37 ; par défaut aucune non lue.
+  const routes: Record<string, unknown> = { 'GET /api/v1/me': () => json(me), 'GET /api/v1/notifications/unread-count': { count: 0 }, ...overrides }
   const calls: Call[] = []
   const counters = new Map<string, number>()
   vi.stubGlobal(

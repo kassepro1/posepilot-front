@@ -45,4 +45,19 @@ des types sans rupture. Pas de table de libellés par type : le `message` suffit
 
 ### Écarts au plan
 
-(à remplir pendant l'implémentation)
+1. **`UnreadBadge` s'appelle `NotificationsLink`** : le composant est le lien de la barre, nombre compris (le nombre est
+   dans son nom accessible). Une `listParams.ts` de plus (liste blanche de `unreadOnly` et `page`, comme les autres listes).
+2. **Clés de cache** : `['notifications', 'list', …]` et `['notifications', 'unread-count']` ; après E38, une seule
+   invalidation de `['notifications']` relit les deux.
+3. **Arrêt de l'interrogation sur refus** : `refetchInterval` est une fonction qui rend `false` tant que la dernière
+   réponse de E37 est un `4xx` (`429`, `403`, `404`) : le contrat §6.7 interdit de relancer une requête refusée, et
+   l'interrogation en serait une. Elle reprend au prochain succès (une lecture relit E37). Un `5xx` ou une panne réseau
+   ne sont pas des refus : l'interrogation continue. Rien n'est affiché dans les deux cas.
+4. **Qui voit le lien** : une table `NOTIFIED` (rôle → booléen) dans `shared/auth/navigation.ts`, à côté du menu, et
+   jamais un test de rôle dans un composant (AC-39) : les quatre rôles ont E36 à E38 (contrat §6.3) ; un compte sans
+   rôle n'a que E10, donc ni lien ni appel (sinon un `403` toutes les 30 s).
+5. **Écran** : une table (motif des autres listes) « Notification », « Reçue le », « État » ; le message couvre la
+   ligne (un arrêt clavier). Lien vers la cible quand il y en a une ; sinon, non lue : bouton « sur place » (désactivé
+   pendant la requête, une seule lecture) ; lue et sans cible : texte. Un refus de E38 affiche son `detail`.
+6. **Accessibilité du nombre** : pas de région `aria-live` (elle réannoncerait le nombre à chaque interrogation) ; le
+   nombre est dans le nom du lien, entendu quand on y arrive. Libellés dans `labels.ts` (`notificationsLinkLabel`).

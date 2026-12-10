@@ -6,8 +6,9 @@ import Link from '@mui/material/Link'
 import Toolbar from '@mui/material/Toolbar'
 import Typography from '@mui/material/Typography'
 import { Navigate, NavLink, Link as RouterLink, Outlet, useLocation } from 'react-router'
+import { NotificationsLink } from '../features/notifications/components/NotificationsLink'
 import { useMe } from '../shared/auth/me'
-import { navigationFor } from '../shared/auth/navigation'
+import { hasNotifications, navigationFor } from '../shared/auth/navigation'
 import { hasSession } from '../shared/auth/session'
 import { ErrorMessage } from '../shared/ui/ErrorMessage'
 import { ROLE_LABELS } from '../shared/ui/labels'
@@ -57,6 +58,7 @@ function SignedInLayout() {
               ))}
             </Box>
             <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 2 }}>
+              {me.data && hasNotifications(me.data.roles) && <NotificationsLink sx={navLink} />}
               {me.data && (
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                   <Box component="span" data-testid="user-name" sx={{ color: 'text.primary', fontWeight: 500 }}>{me.data.name}</Box>
