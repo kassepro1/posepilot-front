@@ -11,6 +11,9 @@ import { CustomerInterventions } from '../features/interventions/components/Cust
 import { InterventionDetailPage } from '../features/interventions/pages/InterventionDetailPage'
 import { InterventionListPage } from '../features/interventions/pages/InterventionListPage'
 import { NewInterventionPage } from '../features/interventions/pages/NewInterventionPage'
+import { NewQuotePage } from '../features/quotes/pages/NewQuotePage'
+import { QuoteDetailPage } from '../features/quotes/pages/QuoteDetailPage'
+import { QuotesPage } from '../features/quotes/pages/QuotesPage'
 import { completeLogin, logout, onSessionEnd } from '../shared/auth/session'
 import { Loading } from '../shared/ui/Loading'
 import { HomePage, Layout } from './Layout'
@@ -56,6 +59,11 @@ export const routes: RouteObject[] = [
       { path: 'customers/:id', element: <CustomerDetailPage interventions={(customer) => <CustomerInterventions customerId={customer.id} />} /> },
       { path: 'artisans', Component: ArtisansPage },
       { path: 'artisans/:id', Component: ArtisanDetailPage },
+      // Devis (spec 007) : la liste du magasin, celle du client, le détail commun, la création depuis une intervention.
+      { path: 'quotes', Component: QuotesPage },
+      { path: 'my/quotes', element: <QuotesPage mine /> },
+      { path: 'quotes/:id', Component: QuoteDetailPage },
+      { path: 'interventions/:id/quotes/new', Component: NewQuotePage },
       { path: '*', Component: NotFoundPage },
     ],
   },

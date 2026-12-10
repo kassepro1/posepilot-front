@@ -29,3 +29,14 @@ export const formatSiret = (siret: string) => siret.replace(/^(\d{3})(\d{3})(\d{
 
 /** `0612345678` → `06 12 34 56 78`. */
 export const formatPhone = (phone: string) => phone.replace(/(\d{2})(?=\d)/g, '$1 ')
+
+const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
+
+/**
+ * Centimes (entier de l'API) → euros au format français (`209335` → « 2 093,35 € »). Affichage seulement :
+ * la virgule se place dans la chaîne des chiffres (Intl lit une chaîne décimale exacte), sans division ni arrondi.
+ */
+export function formatCents(cents: number): string {
+  const digits = String(Math.abs(cents)).padStart(3, '0')
+  return euros.format(`${cents < 0 ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}` as `${number}`)
+}

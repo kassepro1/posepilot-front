@@ -99,3 +99,28 @@ export function uniqueSiret(): string {
   const check = (10 - (sum(`${base}0`) % 10)) % 10
   return `${base}${String(check)}`
 }
+
+/**
+ * Spec 007 (D17) : depuis le détail d'une intervention, en magasin, obtient un devis accepté — création d'un
+ * brouillon d'une ligne, envoi, accord du client enregistré par le magasin (D18) — puis revient au détail.
+ * Ne fait rien si l'API dit déjà l'intervention planifiable (« Planifier » proposé).
+ */
+export async function acceptQuoteAsStore(page: Page) {
+  // Le détail d'abord : juste après le clic dans la liste, le titre est encore « Interventions » (leçon L22).
+  await expect(page.getByRole('region', { name: 'Devis' })).toBeVisible()
+  const reference = (await page.getByRole('heading', { level: 1 }).innerText()).trim()
+  expect(reference).toMatch(/^INT-\d{4}-\d{4,}$/)
+  if (await page.getByRole('button', { name: 'Planifier' }).count() > 0) return
+  await page.getByRole('link', { name: 'Créer un devis' }).click()
+  await page.getByLabel('Désignation, ligne 1').fill('Pose')
+  await page.getByLabel('Quantité, ligne 1').fill('1')
+  await page.getByLabel('Prix unitaire HT (€), ligne 1').fill('1200')
+  await page.getByRole('button', { name: 'Créer le brouillon' }).click()
+  await expect(page).toHaveURL(/\/quotes\/\d+$/)
+  await page.getByRole('button', { name: 'Envoyer au client' }).click()
+  await page.getByRole('button', { name: 'Accepter le devis' }).click()
+  await page.getByRole('button', { name: 'Confirmer' }).click()
+  await expect(page.getByText('Accepté', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: reference, exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Planifier' })).toBeVisible()
+}

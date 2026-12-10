@@ -26,6 +26,16 @@ export type Requirement = (typeof REQUIREMENTS)[number]
 export const ARTISAN_ACTIONS = ['EDIT', 'SUBMIT', 'APPROVE', 'REJECT', 'INVITE'] as const
 export type ArtisanAction = (typeof ARTISAN_ACTIONS)[number]
 
+/** Spec 007 (contrat §1). `EXPIRED` est un statut effectif, lu par l'API (§7.1). */
+export const QUOTE_STATUSES = ['DRAFT', 'SENT', 'ACCEPTED', 'REFUSED', 'EXPIRED'] as const
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number]
+
+export const VAT_RATES = ['VAT_5_5', 'VAT_10', 'VAT_20'] as const
+export type VatRate = (typeof VAT_RATES)[number]
+
+export const QUOTE_ACTIONS = ['EDIT', 'SEND', 'ACCEPT', 'REFUSE'] as const
+export type QuoteAction = (typeof QUOTE_ACTIONS)[number]
+
 /** Contrat §2 `Artisan` (spec 006 : `trades`, type d'engagement, SIRET, onboarding). */
 export interface Artisan {
   id: number

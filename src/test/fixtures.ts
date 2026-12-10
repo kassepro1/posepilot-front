@@ -2,6 +2,7 @@
 import type { Artisan, Customer, Me, Page, ProblemDetail } from '../shared/api/types'
 import type { Hold, InterventionDetail, InterventionSummary } from '../features/interventions/types'
 import type { ArtisanProfile, Invitation } from '../features/artisans/types'
+import type { QuoteDetail, QuoteSummary } from '../features/quotes/types'
 
 export const artisan: Artisan = {
   id: 1, name: 'Atelier Martin', trades: ['KITCHEN'], phone: '0612345678', active: true,
@@ -26,10 +27,12 @@ export const detail: InterventionDetail = {
   ...summary,
   version: 4,
   allowedTransitions: ['IN_PROGRESS', 'TO_SCHEDULE', 'CANCELLED'],
+  schedulable: false,
+  quote: { id: 7, number: 'DEV-2026-0007', status: 'ACCEPTED' },
   history: [{ from: 'TO_SCHEDULE', to: 'SCHEDULED', at: '2026-12-02T14:05:00Z' }],
 }
 
-/** La même intervention, pas encore planifiée. */
+/** La même intervention, pas encore planifiée, devis accepté : l'API la dit planifiable (spec 007). */
 export const toSchedule: InterventionDetail = {
   ...detail,
   status: 'TO_SCHEDULE',
@@ -37,6 +40,7 @@ export const toSchedule: InterventionDetail = {
   slot: null,
   artisan: null,
   allowedTransitions: ['SCHEDULED', 'CANCELLED'],
+  schedulable: true,
   history: [],
 }
 
@@ -94,3 +98,40 @@ export const artisanProfile: ArtisanProfile = {
 
 /** Contrat §2 `Invitation` (spec 006). */
 export const invitation: Invitation = { invitationCode: 'Q7M2-K9XD-4TPA-W3HC-N8RZ-5LVB', expiresAt: '2026-12-16T09:00:00Z' }
+
+/** Contrat §2 `QuoteSummary` (spec 007), recopié tel quel. */
+export const quoteSummary: QuoteSummary = {
+  id: 7, number: 'DEV-2026-0007', interventionId: 3, interventionReference: 'INT-2026-0003',
+  customerName: 'Mme Durand', status: 'SENT', validUntil: '2027-01-08',
+  totalExclTaxCents: 189477, totalVatCents: 19858, totalInclTaxCents: 209335,
+  createdAt: '2026-12-09T10:00:00Z',
+}
+
+/** Contrat §2 `QuoteDetail` : l'exemple de référence du calcul (§7.2), recopié tel quel. */
+export const quoteDetail: QuoteDetail = {
+  ...quoteSummary,
+  version: 2,
+  lines: [
+    { description: 'Pose de parquet (m²)', quantity: 12.5, unitPriceExclTaxCents: 4599, vatRate: 'VAT_10', lineExclTaxCents: 57488 },
+    { description: 'Pose de cuisine', quantity: 1, unitPriceExclTaxCents: 120000, vatRate: 'VAT_10', lineExclTaxCents: 120000 },
+    { description: 'Plinthes', quantity: 3, unitPriceExclTaxCents: 3333, vatRate: 'VAT_20', lineExclTaxCents: 9999 },
+    { description: "Joint d'étanchéité", quantity: 1, unitPriceExclTaxCents: 1990, vatRate: 'VAT_5_5', lineExclTaxCents: 1990 },
+  ],
+  vatBreakdown: [
+    { vatRate: 'VAT_5_5', baseExclTaxCents: 1990, vatCents: 109 },
+    { vatRate: 'VAT_10', baseExclTaxCents: 177488, vatCents: 17749 },
+    { vatRate: 'VAT_20', baseExclTaxCents: 9999, vatCents: 2000 },
+  ],
+  sentAt: '2026-12-09T10:05:00Z',
+  decidedAt: null,
+  allowedActions: ['ACCEPT', 'REFUSE'],
+}
+
+/** Le même devis encore en brouillon, vu du magasin (contrat §2 : `validUntil`, `sentAt` nuls). */
+export const draftQuote: QuoteDetail = {
+  ...quoteDetail,
+  status: 'DRAFT',
+  validUntil: null,
+  sentAt: null,
+  allowedActions: ['EDIT', 'SEND'],
+}

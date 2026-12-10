@@ -30,7 +30,7 @@ chaque dépôt.
 - [x] `AGENTS.md` : §2, §4 quinquies (connexion, rôles, droits), §4 sexies, §5 (règles 7 et 8)
 - [x] Harnais : spec « à faire » signalée, essayé dans les deux sens ; vert
 - [ ] **Validation de Momar** : les specs, et les six décisions ⚠ ci-dessous
-- [ ] 004 → 010, dans l'ordre (004, 005 et 006 codées et prouvées de bout en bout ; statut « livrée » à poser après revue)
+- [ ] 004 → 010, dans l'ordre (004 à 007 codées et prouvées de bout en bout ; statut « livrée » à poser après revue)
 
 ### Décisions tranchées par l'architecte (2026-12-09)
 
@@ -106,6 +106,12 @@ Limite connue, dite telle quelle : du code écrit **sans** test qui cite un AC e
 cochée échappe à ce contrôle ; il n'échappe ni à la revue ni à la définition du « fini ».
 
 ## En cours
+
+- [ ] **Spec 007 — Devis** (`specs/007-devis/`), statut « à coder »
+  - [x] Liste des devis (magasin, « Mes devis » client), brouillon (éditeur de lignes), envoi, décision avec confirmation, bloc « Devis » et `schedulable` sur le détail d'intervention (2026-12-10)
+  - [x] AC-57 à AC-64 vus rouges puis verts ; 337 tests ; 8 sabotages ; stables sous charge ; aucun montant calculé (garde de source)
+  - [x] Suite E2E : E2E 13 (devis rédigé, envoyé, accepté par durand, planifié), E2E 14 (404 sur le devis d'un autre) ; 14/14 verts sur pile neuve ; captures 30 à 38
+  - [ ] Revue, commit (orchestrateur) ; statut « livrée »
 
 - [ ] **Spec 005 — Clients, création d'intervention, espace client** (`specs/005-clients-interventions/`), statut « à coder »
   - [x] Écrans « Clients » (liste, recherche, création), fiche (coordonnées, modification, interventions), « Nouvelle intervention » (choix ou création du client), filtre client, espace client (2026-12-09)

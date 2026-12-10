@@ -537,7 +537,7 @@ toutes les lignes (mêmes règles que E27). Vérifications : `400` → `404` →
 
 **E30, E31 — accepter, refuser.** Corps : `{ "version": 3 }`. Vérifications, dans cet ordre :
 `400` → `404` → `409 STALE_VERSION` → statut effectif `EXPIRED` → `409 QUOTE_EXPIRED` →
-statut autre que `SENT` → `409 QUOTE_NOT_DECIDABLE` → (E30) l'intervention a déjà un devis
+statut autre que `SENT`, ou intervention `CANCELLED` → `409 QUOTE_NOT_DECIDABLE` → (E30) l'intervention a déjà un devis
 `ACCEPTED` → `409 QUOTE_ALREADY_ACCEPTED`. Succès : `ACCEPTED` ou `REFUSED`, `decidedAt` =
 maintenant. Une décision est définitive.
 
@@ -679,7 +679,7 @@ ou d'un `403` est générique : il ne dit ni pourquoi le jeton est refusé, ni q
 | `INTERVENTION_NOT_QUOTABLE` | 409 | devis créé sur une intervention qui n'est pas `TO_SCHEDULE` | 007 |
 | `QUOTE_ALREADY_ACCEPTED` | 409 | l'intervention a déjà un devis accepté | 007 |
 | `QUOTE_NOT_EDITABLE` | 409 | modification ou envoi d'un devis qui n'est pas `DRAFT` | 007 |
-| `QUOTE_NOT_DECIDABLE` | 409 | acceptation ou refus d'un devis qui n'est pas `SENT` | 007 |
+| `QUOTE_NOT_DECIDABLE` | 409 | acceptation ou refus d'un devis qui n'est pas `SENT`, ou dont l'intervention est `CANCELLED` | 007 |
 | `QUOTE_EXPIRED` | 409 | acceptation ou refus d'un devis dont la date de validité est dépassée | 007 |
 | `QUOTE_NOT_ACCEPTED` | 409 | planification ou hold sans devis accepté | 007 |
 | `OUTSIDE_AVAILABILITY` | 409 | créneau hors des disponibilités de l'artisan | 008 |
@@ -944,6 +944,14 @@ navigateur) ; le rapport est journalisé en événement `CSP_VIOLATION` avec `bl
 - Une intervention a au plus **un** devis `ACCEPTED` ; elle peut avoir plusieurs devis
   (un devis refusé ou expiré se remplace par un nouveau).
 - **Planifier exige un devis accepté** (E4 et E8, étape 5). Déplanifier ne touche pas au devis.
+- **Intervention annulée** : ses devis ne changent pas de statut, mais un devis `SENT` n'est plus
+  décidable (`allowedActions` vide, E30 et E31 → `409 QUOTE_NOT_DECIDABLE`).
+- **Devis `SENT` alors qu'un autre est déjà `ACCEPTED`** : `allowedActions` garde `ACCEPT` et
+  `REFUSE` (comme `SUBMIT` en spec 006) ; E30 répond `409 QUOTE_ALREADY_ACCEPTED`.
+- Qui a décidé (`decided_by`) est conservé par le serveur pour l'audit, mais n'est pas exposé.
+- Une erreur de **lecture** du JSON (prix à virgule, taux inconnu, type invalide) s'arrête au
+  premier champ fautif : `errors` n'a alors qu'une entrée. Les erreurs de **validation** sont
+  toutes rapportées.
 
 ### 7.2 Calcul (serveur seulement)
 

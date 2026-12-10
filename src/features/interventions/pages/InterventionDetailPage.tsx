@@ -9,6 +9,7 @@ import { StatusBadge } from '../../../shared/ui/StatusBadge'
 import { isStaleVersion, useChangeStatus, useIntervention, useInterventionBusy, useReloadIntervention } from '../api'
 import { InterventionHistory } from '../components/InterventionHistory'
 import { InterventionInfo } from '../components/InterventionInfo'
+import { InterventionQuote } from '../components/InterventionQuote'
 import { ScheduleForm } from '../components/ScheduleForm'
 import { StaleVersionNotice } from '../../../shared/ui/StaleVersionNotice'
 import { StatusActions } from '../components/StatusActions'
@@ -22,22 +23,26 @@ export function InterventionDetailPage() {
   const reload = useReloadIntervention(id)
   const [scheduleOpen, setScheduleOpen] = useState(false)
   // Affichage seulement (plan 005 §3) : même table que le menu, l'API décide des droits.
-  const customerLink = useNavigation().some((item) => item.to === '/customers')
+  const navigation = useNavigation()
+  const customerLink = navigation.some((item) => item.to === '/customers')
+  const quoteCreation = navigation.some((item) => item.to === '/quotes') // spec 007
+  const quoteLink = navigation.some((item) => item.to.endsWith('/quotes'))
 
   if (intervention.isPending) return <Page><Loading>Chargement de l’intervention…</Loading></Page>
   if (intervention.isError) return <Page><ErrorMessage error={intervention.error} /></Page>
 
   const { data } = intervention
-  // Le formulaire n'existe que tant que l'API propose SCHEDULED : après une planification
-  // réussie (ou toute autre transition), il disparaît de lui-même.
-  const scheduling = scheduleOpen && data.allowedTransitions.includes('SCHEDULED')
+  // Spec 007 : planifier n'est proposé que si l'API le dit (`schedulable`) ; le formulaire disparaît
+  // de lui-même après une planification réussie (ou toute autre transition).
+  const transitions = data.allowedTransitions.filter((to) => to !== 'SCHEDULED' || data.schedulable)
+  const scheduling = scheduleOpen && data.schedulable
 
   return (
     <Page>
       <title>{`${data.reference} · PosePilot`}</title>
       <PageHeader title={data.reference} beside={<StatusBadge status={data.status} />}>
         <StatusActions
-          transitions={data.allowedTransitions}
+          transitions={transitions}
           busy={busy}
           scheduleOpen={scheduling}
           onTransition={(to) => {
@@ -55,6 +60,7 @@ export function InterventionDetailPage() {
       )}
       {scheduling && <ScheduleForm interventionId={id} version={data.version} onClose={() => { setScheduleOpen(false) }} />}
       <InterventionInfo intervention={data} customerLink={customerLink} />
+      <InterventionQuote intervention={data} canCreate={quoteCreation} quoteLink={quoteLink} />
       <InterventionHistory history={data.history} />
     </Page>
   )

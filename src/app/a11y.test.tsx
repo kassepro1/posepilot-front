@@ -1,7 +1,7 @@
 import { cleanup, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { mockApi } from '../test/api'
-import { artisan, customer, page, summary, toSchedule } from '../test/fixtures'
+import { artisan, customer, draftQuote, page, quoteSummary, summary, toSchedule } from '../test/fixtures'
 import { renderAt } from '../test/render'
 
 const controls = () => [...document.querySelectorAll('input, select')]
@@ -50,5 +50,24 @@ describe('Accessibilité des champs', () => {
     expect(controls()).toHaveLength(8)
     for (const control of controls()) expect(control).toHaveAccessibleName()
   })
-})
 
+  it('AC-57, AC-58 — chaque champ de la liste des devis, du brouillon et du nouveau devis a un nom accessible', async () => {
+    mockApi({ 'GET /api/v1/quotes': page([quoteSummary]), 'GET /api/v1/quotes/7': draftQuote, 'GET /api/v1/interventions/3': toSchedule })
+    renderAt('/quotes')
+    await screen.findByRole('link', { name: 'DEV-2026-0007' })
+    expect(controls()).toHaveLength(1)
+    for (const control of controls()) expect(control).toHaveAccessibleName()
+    cleanup()
+
+    renderAt('/quotes/7')
+    await screen.findByLabelText('Désignation, ligne 1')
+    expect(controls()).toHaveLength(16)
+    for (const control of controls()) expect(control).toHaveAccessibleName()
+    cleanup()
+
+    renderAt('/interventions/3/quotes/new')
+    await screen.findByLabelText('Désignation, ligne 1')
+    expect(controls()).toHaveLength(4)
+    for (const control of controls()) expect(control).toHaveAccessibleName()
+  })
+})

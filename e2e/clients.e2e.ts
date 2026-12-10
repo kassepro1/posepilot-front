@@ -33,7 +33,7 @@ test('E2E 9 — AC-43 à AC-45, AC-47 : camille crée un client puis une interve
   const client = { name: `Client E2E ${stamp}`, email: `e2e-${stamp}@example.org`, phone: '0699887766', address: '1 rue du Test, 69001 Lyon' }
 
   await login(page, 'camille', '/interventions')
-  expect(await navEntries(page)).toEqual(['Interventions', 'Clients', 'Artisans'])
+  expect(await navEntries(page)).toEqual(['Interventions', 'Devis', 'Clients', 'Artisans'])
 
   // Clients : validation locale visible, puis création.
   await page.getByRole('link', { name: 'Clients' }).click()
@@ -110,7 +110,7 @@ test('E2E 10 — AC-46, AC-37 : durand ne voit que ses interventions, en lecture
   await login(page, 'durand')
   await expect(page).toHaveURL(/\/my\/interventions$/)
   expect(new URL((await list).url()).searchParams.get('sort')).toBe('SCHEDULED_ASC')
-  expect(await navEntries(page)).toEqual(['Mes interventions'])
+  expect(await navEntries(page)).toEqual(['Mes interventions', 'Mes devis'])
   await expect(page.getByRole('heading', { level: 1, name: 'Mes interventions' })).toBeVisible()
   expect((await rowsOf(page)).sort()).toEqual([...references].sort())
   await expect(page.getByRole('link', { name: 'Nouvelle intervention' })).toHaveCount(0)

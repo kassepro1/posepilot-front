@@ -1,6 +1,6 @@
 // Table de traduction unique : tout libellé français d'une valeur du contrat vient d'ici.
 // Un Record par enum : une valeur sans libellé ne compile pas.
-import type { ArtisanAction, DocumentType, EngagementType, InterventionStatus, OnboardingStatus, Requirement, Role, Slot, Trade } from '../api/types'
+import type { ArtisanAction, DocumentType, EngagementType, InterventionStatus, OnboardingStatus, QuoteAction, QuoteStatus, Requirement, Role, Slot, Trade, VatRate } from '../api/types'
 
 export const STATUS_LABELS: Record<InterventionStatus, string> = {
   TO_SCHEDULE: 'À planifier',
@@ -90,4 +90,29 @@ export const SUBMIT_OWN_LABEL = 'Soumettre mon dossier'
 export const DOCUMENT_TYPES_BY_ENGAGEMENT: Record<EngagementType, DocumentType[]> = {
   SELF_EMPLOYED: ['DECENNIAL_INSURANCE', 'PROFESSIONAL_LIABILITY', 'KBIS', 'INSEE_NOTICE'],
   EMPLOYEE: ['EMPLOYMENT_CONTRACT'],
+}
+
+// Spec 007 : devis.
+
+export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
+  DRAFT: 'Brouillon',
+  SENT: 'Envoyé',
+  ACCEPTED: 'Accepté',
+  REFUSED: 'Refusé',
+  EXPIRED: 'Expiré',
+}
+
+/** Espace insécable avant « % » (typographie française). */
+export const VAT_RATE_LABELS: Record<VatRate, string> = {
+  VAT_5_5: '5,5\u00a0%',
+  VAT_10: '10\u00a0%',
+  VAT_20: '20\u00a0%',
+}
+
+/** Libellé du bouton de chaque action de `allowedActions` du devis (la liste vient de l'API). */
+export const QUOTE_ACTION_LABELS: Record<QuoteAction, string> = {
+  EDIT: 'Modifier',
+  SEND: 'Envoyer au client',
+  ACCEPT: 'Accepter le devis',
+  REFUSE: 'Refuser le devis',
 }

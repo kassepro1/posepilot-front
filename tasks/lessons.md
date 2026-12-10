@@ -209,3 +209,60 @@ pour tout le monde ; un ARTISAN qui l'ouvrait voyait un `403` en console à chaq
 (`useNavigation`), jamais un rôle : sans l'entrée, ni appel ni contrôle. L'E2E compte les `403` reçus.
 
 **Vérifier** : AC-38 (« E6 n'est pas appelé ») et E2E 12 (`refused` et `artisanCalls` vides) ; sabotage S6.
+
+## L18 — Un montant se convertit par sa chaîne, jamais par un flottant (2026-12-09)
+
+**Contexte** : spec 007. `Number('1.15') * 100` vaut `114.99999999999999`, `0.07 * 100` vaut `7.000000000000001` ;
+à l'affichage, `formatCents(Number.MAX_SAFE_INTEGER)` par `cents / 100` perd le dernier centime (« …409,90 € »
+au lieu de « …409,91 € »). Un `Math.round` masquerait le premier cas, pas le second.
+
+**Règle** : saisie → centimes en collant partie entière et décimales complétées (`parseEuros`) ; centimes →
+affichage en plaçant la virgule dans la chaîne et en passant une chaîne décimale à `Intl.NumberFormat`. Aucun
+total, aucune TVA calculés : ils viennent de la réponse, même pendant l'édition.
+
+**Vérifier** : `validation.test.ts` et `format.test.ts` (AC-57, AC-58) ; test de source AC-58 (aucune opération sur
+un champ `…Cents`, ni `reduce`, ni arrondi) ; sabotages S1 à S3 et S8 du suivi 007.
+
+## L19 — Testing Library normalise les espaces du DOM, pas la chaîne attendue (2026-12-09)
+
+**Contexte** : `Intl` fr-FR écrit « 2 093,35 € » avec une espace fine insécable (U+202F) et une insécable (U+00A0).
+`getByText` et `toHaveTextContent` ramènent ces espaces du DOM à une espace simple, mais comparent à la chaîne
+attendue telle quelle : rouge sur un écran juste. `selectOptions` compare au `innerHTML` (`&nbsp;`) : « 10 % » introuvable.
+
+**Règle** : `getByText` / `toHaveTextContent` avec des espaces simples ; `textContent` comparé avec les vraies
+espaces (` `, ` `) ; une option se choisit par sa valeur (`VAT_10`).
+
+**Vérifier** : `QuoteDetailPage.test.tsx` (lignes comparées par `textContent`, totaux par `toHaveTextContent`).
+
+## L20 — Une séquence ` ` peut arriver au fichier comme un caractère invisible (2026-12-09)
+
+**Contexte** : écrits par l'outil, des ` ` sont devenus de vrais caractères U+00A0 : invisibles à la relecture,
+signalés par ESLint (`no-irregular-whitespace`) dans le code, mais pas dans les chaînes des tests.
+
+**Règle** : après écriture d'un fichier qui parle d'espaces insécables, `grep -rlP '[\x{00a0}\x{202f}]' src` doit être
+vide ; les remettre en séquences d'échappement.
+
+**Vérifier** : la commande ci-dessus, vide (suivi 007).
+
+## L21 — Une table de saisie de 50 lignes se rend en O(n²) (2026-12-09)
+
+**Contexte** : AC-58, ajout jusqu'à 50 lignes : chaque clic rendait toutes les lignes (cinq champs MUI chacune),
+6,8 s, délai de 5 s dépassé.
+
+**Règle** : une ligne d'éditeur est un composant `memo` qui reçoit des rappels stables (mises à jour fonctionnelles) ;
+le délai d'un test ne s'allonge pas.
+
+**Vérifier** : `NewQuotePage.test.tsx` (« 50 lignes au plus ») vert sous charge.
+
+## L22 — Un E2E qui écrit dans la graine partagée casse un autre E2E (2026-12-10)
+
+**Constat** : E2E 13 planifiait avec « le premier artisan disponible », Atelier Martin ; E2E 2 compte les
+interventions de martin (`INT-2026-0005`, `INT-2026-0010`) et a vu une troisième ligne. Par ailleurs,
+`acceptQuoteAsStore` lisait le titre `h1` juste après le clic dans la liste : il valait encore
+« Interventions » (E2E 7 rouge une fois sur deux).
+
+**Règle** : un E2E qui écrit choisit explicitement des données qu'aucun autre E2E ne compte (ici Cuisines
+Bernard) ; on attend un élément propre à la page d'arrivée avant de lire son titre.
+
+**Vérifier** : la suite complète, pas le seul fichier modifié, sur une pile neuve (ordre réel des fichiers).
+

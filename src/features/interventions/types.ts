@@ -1,4 +1,4 @@
-import type { InterventionStatus, Slot, Trade } from '../../shared/api/types'
+import type { InterventionStatus, QuoteStatus, Slot, Trade } from '../../shared/api/types'
 
 export interface InterventionSummary {
   id: number
@@ -26,6 +26,10 @@ export interface InterventionDetail extends InterventionSummary {
   /** Verrouillage optimiste : renvoyée telle quelle à E3 et E4. */
   version: number
   allowedTransitions: InterventionStatus[]
+  /** Spec 007 : l'appelant peut planifier maintenant (rôle, statut, devis accepté) ; seul critère du formulaire. */
+  schedulable: boolean
+  /** Spec 007 : le devis accepté, sinon le plus récent visible, sinon `null`. */
+  quote: { id: number; number: string; status: QuoteStatus } | null
   history: HistoryEntry[]
 }
 

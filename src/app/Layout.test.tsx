@@ -7,12 +7,12 @@ import { renderAt } from '../test/render'
 const navLinks = () => within(screen.getByRole('navigation', { name: 'Navigation principale' })).queryAllByRole('link').map((l) => l.textContent)
 
 describe('Barre supérieure selon Me.roles', () => {
-  it('AC-38, AC-48 — STORE : « Interventions », « Clients », « Artisans », le nom et « Se déconnecter »', async () => {
+  it('AC-38, AC-48 — STORE : « Interventions », « Devis » (spec 007), « Clients », « Artisans », le nom et « Se déconnecter »', async () => {
     mockApi({ 'GET /api/v1/interventions': page([summary]) })
     renderAt('/interventions', { me: me.STORE })
 
     expect(await screen.findByText('Camille Dupont')).toBeInTheDocument()
-    expect(navLinks()).toEqual(['Interventions', 'Clients', 'Artisans'])
+    expect(navLinks()).toEqual(['Interventions', 'Devis', 'Clients', 'Artisans'])
     expect(screen.getByRole('link', { name: 'Se déconnecter' })).toBeInTheDocument()
   })
 
@@ -33,12 +33,12 @@ describe('Barre supérieure selon Me.roles', () => {
     expect(screen.getByRole('link', { name: 'Se déconnecter' })).toBeInTheDocument()
   })
 
-  it('AC-46, AC-48 — CUSTOMER : « Mes interventions » seulement, et / mène à son espace', async () => {
+  it('AC-46, AC-48 — CUSTOMER : « Mes interventions » et « Mes devis » (spec 007), et / mène à son espace', async () => {
     mockApi({ 'GET /api/v1/interventions': page([summary]) })
     const { router } = renderAt('/', { me: me.CUSTOMER })
 
     expect(await screen.findByText('INT-2026-0003')).toBeInTheDocument()
-    expect(navLinks()).toEqual(['Mes interventions'])
+    expect(navLinks()).toEqual(['Mes interventions', 'Mes devis'])
     expect(router.state.location.pathname).toBe('/my/interventions')
   })
 

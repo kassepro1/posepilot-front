@@ -10,17 +10,23 @@ describe('Navigation selon les rôles de E10', () => {
   })
 
   it('AC-38, AC-48 — une table rôle → entrées, union dédoublonnée pour plusieurs rôles', () => {
-    expect(labels(['STORE'])).toEqual(['Interventions /interventions', 'Clients /customers', 'Artisans /artisans'])
-    expect(labels(['ADMIN'])).toEqual(['Interventions /interventions', 'Clients /customers', 'Artisans /artisans'])
+    expect(labels(['STORE'])).toEqual(['Interventions /interventions', 'Devis /quotes', 'Clients /customers', 'Artisans /artisans'])
+    expect(labels(['ADMIN'])).toEqual(['Interventions /interventions', 'Devis /quotes', 'Clients /customers', 'Artisans /artisans'])
     expect(labels(['ARTISAN'])).toEqual(['Mes rendez-vous /my/appointments', 'Mon profil /my/profile'])
     expect(labels([])).toEqual([])
     // Spec 006 : les entrées de l'ARTISAN ont leurs propres adresses ; l'union les garde, après celles du magasin.
-    expect(labels(['ARTISAN', 'STORE'])).toEqual(['Interventions /interventions', 'Clients /customers', 'Artisans /artisans', 'Mes rendez-vous /my/appointments', 'Mon profil /my/profile'])
+    expect(labels(['ARTISAN', 'STORE'])).toEqual(['Interventions /interventions', 'Devis /quotes', 'Clients /customers', 'Artisans /artisans', 'Mes rendez-vous /my/appointments', 'Mon profil /my/profile'])
   })
 
   it('AC-48 — « Clients » pour ADMIN et STORE seulement ; « Mes interventions » (espace client) pour CUSTOMER', () => {
-    expect(labels(['CUSTOMER'])).toEqual(['Mes interventions /my/interventions'])
+    expect(labels(['CUSTOMER'])).toEqual(['Mes interventions /my/interventions', 'Mes devis /my/quotes'])
     expect(labels(['ARTISAN']).some((entry) => entry.startsWith('Clients'))).toBe(false)
     expect(labels(['CUSTOMER']).some((entry) => entry.startsWith('Clients'))).toBe(false)
+  })
+
+  it('AC-38, AC-57, AC-60 — spec 007 : « Devis » pour ADMIN et STORE, « Mes devis » pour CUSTOMER, rien pour ARTISAN', () => {
+    expect(labels(['STORE']).filter((entry) => entry.includes('quotes'))).toEqual(['Devis /quotes'])
+    expect(labels(['CUSTOMER']).filter((entry) => entry.includes('quotes'))).toEqual(['Mes devis /my/quotes'])
+    expect(labels(['ARTISAN']).some((entry) => entry.includes('quotes'))).toBe(false)
   })
 })

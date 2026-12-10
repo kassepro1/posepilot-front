@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ACCOUNTS, KEYCLOAK, inDays, login, navEntries, revokeSessions, watchProblems, type Username } from './support'
+import { ACCOUNTS, KEYCLOAK, acceptQuoteAsStore, inDays, login, navEntries, revokeSessions, watchProblems, type Username } from './support'
 
 // Spec 004 (T19), contre la vraie pile : Keycloak, API, nginx du front. Un test par point demandé.
 // Données : graine de démonstration de l'API (R__seed_demo.sql), pile neuve (`down -v`) ou rejouée.
@@ -18,13 +18,13 @@ async function interventionPath(page: Page, reference: string) {
 
 test('E2E 1 — AC-34, AC-38 : connexion réelle (code + PKCE) de chaque rôle, menu, nom et rôle dans la barre', async ({ browser, baseURL }) => {
   const expected: Record<Username, { nav: string[]; home: RegExp | string }> = {
-    admin: { nav: ['Interventions', 'Clients', 'Artisans'], home: '/interventions' },
-    camille: { nav: ['Interventions', 'Clients', 'Artisans'], home: '/interventions' },
+    admin: { nav: ['Interventions', 'Devis', 'Clients', 'Artisans'], home: '/interventions' }, // Devis : spec 007
+    camille: { nav: ['Interventions', 'Devis', 'Clients', 'Artisans'], home: '/interventions' },
     martin: { nav: ['Mes rendez-vous', 'Mon profil'], home: '/my/appointments' }, // espace intervenant (spec 006)
     bernard: { nav: ['Mes rendez-vous', 'Mon profil'], home: '/my/appointments' },
     nouveau: { nav: ['Mes rendez-vous', 'Mon profil'], home: '/my/appointments' },
-    durand: { nav: ['Mes interventions'], home: '/my/interventions' }, // espace client (spec 005)
-    lambert: { nav: ['Mes interventions'], home: '/my/interventions' },
+    durand: { nav: ['Mes interventions', 'Mes devis'], home: '/my/interventions' }, // espace client (spec 005), devis (007)
+    lambert: { nav: ['Mes interventions', 'Mes devis'], home: '/my/interventions' },
   }
   for (const [username, { nav, home }] of Object.entries(expected) as [Username, (typeof expected)[Username]][]) {
     const context = await browser.newContext({ baseURL })
@@ -143,6 +143,7 @@ test('E2E 6 — AC-41, AC-82 : parcours complet sans erreur ni violation CSP ; n
   for (const { url } of subresources) expect(loaded).toContain(url)
 
   await page.getByRole('link', { name: 'INT-2026-0001', exact: true }).click()
+  await acceptQuoteAsStore(page) // spec 007 (D17) : planifier exige un devis accepté ; parcours du devis compris
   await page.getByRole('button', { name: 'Planifier' }).click()
   await page.getByLabel('Date d’intervention').fill(inDays(10))
   await page.getByLabel('Créneau').selectOption('MORNING')
@@ -159,6 +160,7 @@ test('E2E 6 — AC-41, AC-82 : parcours complet sans erreur ni violation CSP ; n
 test('E2E 7 — AC-81 : une rafale d’écritures sature nginx ; le detail du 429 s’affiche, sans relance', async ({ page }) => {
   await login(page, 'camille', '/interventions')
   await page.getByRole('link', { name: 'INT-2026-0002', exact: true }).click()
+  await acceptQuoteAsStore(page) // spec 007 (D17) : sans devis accepté, ni formulaire ni hold
   await page.getByRole('button', { name: 'Planifier' }).click()
   await page.getByLabel('Date d’intervention').fill(inDays(10))
   await page.getByLabel('Créneau').selectOption('MORNING')

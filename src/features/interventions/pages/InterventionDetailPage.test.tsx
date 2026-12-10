@@ -575,4 +575,105 @@ describe('Détail d’une intervention', () => {
     await screen.findByText(account.name, { selector: '[data-testid="user-name"]' })
     expect(screen.queryByRole('link', { name: 'Mme Durand' })).not.toBeInTheDocument()
   })
+
+  it('AC-62 — bloc « Devis » : le numéro mène au devis, son statut en badge avec libellé', async () => {
+    mockApi({ [DETAIL]: detail })
+    const { user, router } = renderAt('/interventions/3')
+
+    const block = within(await screen.findByRole('region', { name: 'Devis' }))
+    expect(block.getByText('Accepté')).toHaveClass('MuiChip-label')
+    await user.click(block.getByRole('link', { name: 'DEV-2026-0007' }))
+    expect(router.state.location.pathname).toBe('/quotes/7')
+  })
+
+  it('AC-62 — sans devis : « Aucun devis » ; le client voit le bloc sans bouton', async () => {
+    mockApi({ [DETAIL]: { ...detail, quote: null, allowedTransitions: [] } })
+    renderAt('/interventions/3', { me: me.CUSTOMER })
+    const block = within(await screen.findByRole('region', { name: 'Devis' }))
+    expect(block.getByText('Aucun devis')).toBeInTheDocument()
+    expect(block.queryByRole('link')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryAllByRole('button')).toEqual([])
+  })
+
+  it('AC-62 — schedulable false alors que SCHEDULED est permis : ni « Planifier » ni formulaire, et le motif est affiché', async () => {
+    const api = mockApi({ [DETAIL]: { ...toSchedule, schedulable: false, quote: { id: 9, number: 'DEV-2026-0009', status: 'SENT' } } })
+    renderAt('/interventions/3')
+    await screen.findByRole('heading', { level: 1 })
+
+    expect(screen.queryByRole('button', { name: 'Planifier' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Planifier l’intervention' })).not.toBeInTheDocument()
+    expect(actionButtons().map((b) => b.textContent)).toEqual(['Annuler l’intervention'])
+    expect(screen.getByText('Planification indisponible : elle demande un devis accepté par le client.')).toBeInTheDocument()
+    expect(api.to(AVAILABLE)).toHaveLength(0)
+  })
+
+  it('AC-62 — schedulable true : « Planifier » proposé, sans motif d’indisponibilité', async () => {
+    mockApi({ [DETAIL]: toSchedule })
+    renderAt('/interventions/3')
+    expect(await screen.findByRole('button', { name: 'Planifier' })).toBeInTheDocument()
+    expect(screen.queryByText(/Planification indisponible/)).not.toBeInTheDocument()
+  })
+
+  it('AC-62 — 409 QUOTE_NOT_ACCEPTED à la planification malgré tout : le detail s’affiche, saisie conservée', async () => {
+    const refusal = problem(409, 'QUOTE_NOT_ACCEPTED', 'L’intervention INT-2026-0003 n’a pas de devis accepté.', '/api/v1/interventions/3/schedule')
+    mockApi({ ...formRoutes, [SCHEDULE]: json(refusal, 409) })
+    const { user } = await openScheduleForm()
+    await choose(user)
+    await confirm(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('L’intervention INT-2026-0003 n’a pas de devis accepté.')
+    expect(screen.getByLabelText('Date d’intervention')).toHaveValue('2026-12-15')
+  })
+
+  it('AC-62 — 409 QUOTE_NOT_ACCEPTED à la pose du hold : le detail s’affiche', async () => {
+    const refusal = problem(409, 'QUOTE_NOT_ACCEPTED', 'L’intervention INT-2026-0003 n’a pas de devis accepté.', '/api/v1/interventions/3/holds')
+    mockApi({ ...formRoutes, [HOLDS]: json(refusal, 409) })
+    const { user } = await openScheduleForm()
+    await choose(user)
+    expect(await screen.findByRole('alert')).toHaveTextContent('L’intervention INT-2026-0003 n’a pas de devis accepté.')
+  })
+
+  it('AC-62 — aucun composant ne compare lui-même le statut du devis : seul `schedulable` décide', () => {
+    const sources = import.meta.glob(['/src/**/*.{ts,tsx}', '!/src/**/*.test.{ts,tsx}', '!/src/test/**', '!/src/shared/ui/labels.ts', '!/src/shared/api/types.ts'], { query: '?raw', import: 'default', eager: true })
+    for (const [file, source] of Object.entries(sources)) {
+      expect(source, file).not.toMatch(/'(DRAFT|SENT|ACCEPTED|REFUSED|EXPIRED)'|quote\??\.status\s*[!=]==|status\s*[!=]==\s*'/)
+    }
+  })
+
+  it('AC-63 — navigation avec « Devis » (magasin) : « Créer un devis » mène au formulaire de l’intervention', async () => {
+    mockApi({ [DETAIL]: { ...toSchedule, schedulable: false, quote: null } })
+    const { user, router } = renderAt('/interventions/3')
+    await user.click(await screen.findByRole('link', { name: 'Créer un devis' }))
+    expect(router.state.location.pathname).toBe('/interventions/3/quotes/new')
+  })
+
+  it.each([['ARTISAN', me.ARTISAN], ['CUSTOMER', me.CUSTOMER]] as const)('AC-63 — navigation sans « Devis » (%s) : pas de « Créer un devis »', async (_, account) => {
+    mockApi({ [DETAIL]: { ...detail, allowedTransitions: [] } })
+    renderAt('/interventions/3', { me: account })
+    await screen.findByText(account.name, { selector: '[data-testid="user-name"]' })
+    await screen.findByRole('region', { name: 'Devis' })
+    expect(screen.queryByRole('link', { name: 'Créer un devis' })).not.toBeInTheDocument()
+  })
+
+  it('AC-62 — navigation sans entrée de devis (intervenant) : le numéro du devis est du texte, sans lien vers un écran qui lui répondrait 403', async () => {
+    mockApi({ [DETAIL]: { ...detail, allowedTransitions: ['IN_PROGRESS'] } })
+    renderAt('/interventions/3', { me: me.ARTISAN })
+    const block = within(await screen.findByRole('region', { name: 'Devis' }))
+    expect(block.getByText('DEV-2026-0007')).toBeInTheDocument()
+    expect(block.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('AC-62 — espace client (« Mes devis ») : le numéro mène au devis', async () => {
+    mockApi({ [DETAIL]: { ...detail, allowedTransitions: [] } })
+    renderAt('/interventions/3', { me: me.CUSTOMER })
+    const block = within(await screen.findByRole('region', { name: 'Devis' }))
+    expect(await block.findByRole('link', { name: 'DEV-2026-0007' })).toHaveAttribute('href', '/quotes/7')
+  })
+
+  it('AC-63 — sans devis accepté, l’action dominante est « Créer un devis », jamais l’annulation', async () => {
+    mockApi({ [DETAIL]: { ...toSchedule, schedulable: false, quote: null } })
+    renderAt('/interventions/3')
+    expect(await screen.findByRole('link', { name: 'Créer un devis' })).toHaveClass('MuiButton-contained')
+    expect(screen.getByRole('button', { name: 'Annuler l’intervention' })).not.toHaveClass('MuiButton-contained')
+  })
 })

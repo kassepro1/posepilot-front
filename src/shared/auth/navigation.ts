@@ -8,17 +8,19 @@ export interface NavItem {
 const interventions: NavItem = { to: '/interventions', label: 'Interventions' }
 const customers: NavItem = { to: '/customers', label: 'Clients' }
 const artisans: NavItem = { to: '/artisans', label: 'Artisans' }
+const quotes: NavItem = { to: '/quotes', label: 'Devis' } // spec 007
 
 /**
  * Entrées de menu par rôle reçu de E10 (AGENTS.md §4 quinquies). C'est de l'affichage : la table dit
  * quoi montrer, l'API dit quoi permettre (une URL saisie à la main reçoit son refus).
  */
 const NAVIGATION: Record<Role, NavItem[]> = {
-  ADMIN: [interventions, customers, artisans],
-  STORE: [interventions, customers, artisans],
+  ADMIN: [interventions, quotes, customers, artisans],
+  STORE: [interventions, quotes, customers, artisans],
   // Espace intervenant (spec 006).
   ARTISAN: [{ to: '/my/appointments', label: 'Mes rendez-vous' }, { to: '/my/profile', label: 'Mon profil' }],
-  CUSTOMER: [{ to: '/my/interventions', label: 'Mes interventions' }], // espace client (spec 005)
+  // Espace client (spec 005) ; ses devis (spec 007).
+  CUSTOMER: [{ to: '/my/interventions', label: 'Mes interventions' }, { to: '/my/quotes', label: 'Mes devis' }],
 }
 
 /** Union des entrées des rôles, dédoublonnée par adresse ; le rôle le plus large l'emporte (ordre de `ROLES`). */
