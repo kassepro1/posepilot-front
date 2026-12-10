@@ -89,9 +89,16 @@ export function weekdayFrom(days: number): number {
   }
 }
 
-/** Capture d'écran pour docs/captures/, seulement si `E2E_CAPTURES=1` (relevé visuel d'une spec). */
+/**
+ * `E2E_CAPTURES=1` : relevé visuel pour docs/captures/. Les captures ne montrent que la graine de démonstration :
+ * chaque fichier se joue seul sur une pile neuve, et une saisie captée prend un nom de démo lisible (`CAPTURES`)
+ * au lieu de son horodatage (l'unicité suffit d'une pile neuve).
+ */
+export const CAPTURES = process.env.E2E_CAPTURES === '1'
+
+/** Capture d'écran pour docs/captures/, seulement si `E2E_CAPTURES=1`. */
 export async function capture(page: Page, name: string) {
-  if (process.env.E2E_CAPTURES === '1') await page.screenshot({ path: `docs/captures/${name}.png`, fullPage: true, animations: 'disabled' }) // transitions MUI achevées (badge qui change de ton)
+  if (CAPTURES) await page.screenshot({ path: `docs/captures/${name}.png`, fullPage: true, animations: 'disabled' }) // transitions MUI achevées (badge qui change de ton)
 }
 
 /**

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page, type Response } from '@playwright/test'
-import { ACCOUNTS, acceptQuoteAsStore, capture, inDays, login, navEntries, watchProblems, weekdayFrom } from './support'
+import { ACCOUNTS, CAPTURES, acceptQuoteAsStore, capture, inDays, login, navEntries, watchProblems, weekdayFrom } from './support'
 
 // Spec 008, contre la vraie pile : disponibilités de martin (semaine type, absence), effet sur la planification
 // par camille, conflit avec un rendez-vous déjà pris, cloisonnement. Données : graine de démonstration (martin a
@@ -24,6 +24,7 @@ test('E2E 15 — AC-65, AC-66, AC-68, AC-69 : martin coche le samedi après-midi
   const offset = weekdayFrom(35)
   const leave = inDays(offset)
   const control = inDays(offset + 7) // même jour de la semaine, sans absence
+  const reason = CAPTURES ? 'Congé familial' : 'Congé E2E' // captures : un motif de démo lisible
 
   // martin, dans son espace : la semaine type.
   const artisan = await newPage(browser, baseURL)
@@ -61,14 +62,14 @@ test('E2E 15 — AC-65, AC-66, AC-68, AC-69 : martin coche le samedi après-midi
   // Un jour de congé, journée entière : POST avec slot null ; la liste se met à jour (AC-66, AC-68).
   await form.getByLabel('Du').fill(leave)
   await form.getByLabel('Au').fill(leave)
-  await form.getByLabel('Motif (facultatif)').fill('Congé E2E')
+  await form.getByLabel('Motif (facultatif)').fill(reason)
   const addResponse = page.waitForResponse(apiCall('POST', /\/unavailabilities$/))
   await form.getByRole('button', { name: 'Déclarer l’absence' }).click()
   const addReply = await addResponse
   expect(addReply.status()).toBe(201)
-  expect(addReply.request().postDataJSON()).toStrictEqual({ dateFrom: leave, dateTo: leave, slot: null, reason: 'Congé E2E' })
+  expect(addReply.request().postDataJSON()).toStrictEqual({ dateFrom: leave, dateTo: leave, slot: null, reason })
   const absences = page.getByRole('table', { name: 'Absences prévues' })
-  await expect(absences.getByRole('row').filter({ hasText: `Le ${frenchDate(leave)}` })).toContainText('Journées entièresCongé E2E')
+  await expect(absences.getByRole('row').filter({ hasText: `Le ${frenchDate(leave)}` })).toContainText(`Journées entières${reason}`)
   await expect(form.getByLabel('Du')).toHaveValue('')
   await capture(page, '41-absence-posee')
   expect(artisanProblems).toEqual([])
@@ -114,7 +115,7 @@ test('E2E 15 — AC-65, AC-66, AC-68, AC-69 : martin coche le samedi après-midi
   await expect(shop.getByRole('heading', { level: 1, name: 'Disponibilités' })).toBeVisible()
   await expect(shop.getByRole('link', { name: '← Atelier Martin' })).toBeVisible()
   await expect(shop.getByRole('table', { name: 'Semaine type' }).getByRole('checkbox', { name: 'Samedi après-midi' })).toBeChecked()
-  await expect(shop.getByRole('table', { name: 'Absences prévues' })).toContainText('Congé E2E')
+  await expect(shop.getByRole('table', { name: 'Absences prévues' })).toContainText(reason)
   await capture(shop, '43-disponibilites-magasin')
   expect(storeProblems).toEqual([]) // ni violation CSP, ni erreur console, ni exception
   await store.context.close()

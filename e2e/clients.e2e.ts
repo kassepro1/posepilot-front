@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { ACCOUNTS, capture, login, navEntries, watchProblems } from './support'
+import { ACCOUNTS, CAPTURES, capture, login, navEntries, watchProblems } from './support'
 
 // Spec 005, contre la vraie pile : clients, création d'intervention, espace client.
 // Données : graine de démonstration de l'API ; chaque exécution crée un client neuf (e-mail unique).
@@ -29,8 +29,12 @@ async function rowsOf(page: Page) {
 
 test('E2E 9 — AC-43 à AC-45, AC-47 : camille crée un client puis une intervention pour lui ; aucune erreur ni violation CSP', async ({ page, baseURL }) => {
   const problems = await watchProblems(page, baseURL ?? '')
+  // Captures : une cliente de démo lisible ; sinon un client neuf à chaque exécution (e-mail unique). `search` le retrouve.
   const stamp = Date.now().toString(36)
-  const client = { name: `Client E2E ${stamp}`, email: `e2e-${stamp}@example.org`, phone: '0699887766', address: '1 rue du Test, 69001 Lyon' }
+  const client = CAPTURES
+    ? { name: 'Mme Bonnet', email: 'bonnet@example.org', phone: '0611000013', address: '15 rue Mercière, 69002 Lyon' }
+    : { name: `Client E2E ${stamp}`, email: `e2e-${stamp}@example.org`, phone: '0699887766', address: '1 rue du Test, 69001 Lyon' }
+  const search = CAPTURES ? 'Bonnet' : stamp
 
   await login(page, 'camille', '/interventions')
   expect(await navEntries(page)).toEqual(['Tableau de bord', 'Interventions', 'Planning', 'Devis', 'Clients', 'Artisans']) // spec 010
@@ -52,7 +56,7 @@ test('E2E 9 — AC-43 à AC-45, AC-47 : camille crée un client puis une interve
   const created = page.waitForResponse((r) => r.url().endsWith('/api/v1/customers') && r.request().method() === 'POST')
   await page.getByRole('button', { name: 'Ajouter le client' }).click()
   expect((await created).status()).toBe(201)
-  await page.getByLabel('Rechercher').fill(stamp)
+  await page.getByLabel('Rechercher').fill(search)
   await expect(page.getByRole('link', { name: client.name })).toBeVisible()
 
   // Le même e-mail une seconde fois : le refus de l'API sous le champ e-mail.
@@ -71,7 +75,7 @@ test('E2E 9 — AC-43 à AC-45, AC-47 : camille crée un client puis une interve
   await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Interventions' }).click()
   await page.getByRole('link', { name: 'Nouvelle intervention' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Nouvelle intervention' })).toBeVisible()
-  await page.getByLabel('Rechercher un client').fill(stamp)
+  await page.getByLabel('Rechercher un client').fill(search)
   await expect(page.getByRole('option', { name: `${client.name} · ${client.email}` })).toBeAttached()
   await page.getByLabel('Client', { exact: true }).selectOption({ label: `${client.name} · ${client.email}` })
   await expect(page.getByLabel('Adresse du chantier')).toHaveValue(client.address)

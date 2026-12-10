@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { ACCOUNTS, capture, inDays, login, navEntries, uniqueSiret, watchProblems } from './support'
+import { ACCOUNTS, CAPTURES, capture, inDays, login, navEntries, uniqueSiret, watchProblems } from './support'
 
 // Spec 006, contre la vraie pile : invitation d'un intervenant, lien de compte par code, dossier, contrôle.
 //
@@ -19,9 +19,11 @@ async function newPage(browser: Browser, baseURL: string | undefined) {
 const mainButtons = (page: Page) => page.getByRole('main').getByRole('button')
 
 test('E2E 11 — AC-49 à AC-54 : camille invite un auto-entrepreneur, nouveau lie son compte, complète et soumet, camille valide', async ({ browser, baseURL }) => {
+  // Captures : un artisan de démo lisible (SIRET valide, absent de la graine) ; sinon horodaté et unique.
   const stamp = Date.now().toString(36)
-  const name = `Pose Express ${stamp}`
-  const siret = uniqueSiret()
+  const name = CAPTURES ? 'Pose Express Lyon' : `Pose Express ${stamp}`
+  const siret = CAPTURES ? '45312876400017' : uniqueSiret()
+  const insurance = CAPTURES ? 'AXA-DEC-2026-0417' : `AXA-${stamp}`
 
   // — Magasin : inviter un auto-entrepreneur.
   const store = await newPage(browser, baseURL)
@@ -93,7 +95,7 @@ test('E2E 11 — AC-49 à AC-54 : camille invite un auto-entrepreneur, nouveau l
 
   const documentForm = artisan.page.getByRole('form', { name: 'Déclarer une pièce' })
   for (const [type, reference, expiresOn] of [
-    ['Assurance décennale', `AXA-${stamp}`, inDays(200)],
+    ['Assurance décennale', insurance, inDays(200)],
     ['Extrait Kbis', `RCS Lyon ${siret.slice(0, 9)}`, ''],
   ] as const) {
     await documentForm.getByLabel('Type de pièce').selectOption({ label: type })
@@ -123,7 +125,7 @@ test('E2E 11 — AC-49 à AC-54 : camille invite un auto-entrepreneur, nouveau l
   await expect(store.page.getByRole('region', { name: 'Code d’invitation' })).toHaveCount(0) // affiché une seule fois
   const actions = store.page.getByRole('group', { name: 'Actions sur le dossier' })
   await expect(actions.getByRole('button')).toHaveText(['Valider', 'Refuser'])
-  await expect(store.page.getByRole('table', { name: 'Pièces déclarées' })).toContainText(`AXA-${stamp}`)
+  await expect(store.page.getByRole('table', { name: 'Pièces déclarées' })).toContainText(insurance)
   await capture(store.page, '25-controle-dossier')
   await actions.getByRole('button', { name: 'Refuser' }).click()
   await store.page.getByRole('button', { name: 'Confirmer le refus' }).click()
