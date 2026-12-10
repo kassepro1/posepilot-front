@@ -16,13 +16,15 @@ async function interventionPath(page: Page, reference: string) {
   return href ?? ''
 }
 
-test('E2E 1 — AC-34, AC-38 : connexion réelle (code + PKCE) de chaque rôle, menu, nom et rôle dans la barre', async ({ browser, baseURL }) => {
+test('E2E 1 — AC-34, AC-38, AC-80 : connexion réelle (code + PKCE) de chaque rôle, menu, nom et rôle dans la barre', async ({ browser, baseURL }) => {
   const expected: Record<Username, { nav: string[]; home: RegExp | string }> = {
-    admin: { nav: ['Interventions', 'Devis', 'Clients', 'Artisans'], home: '/interventions' }, // Devis : spec 007
-    camille: { nav: ['Interventions', 'Devis', 'Clients', 'Artisans'], home: '/interventions' },
-    martin: { nav: ['Mes rendez-vous', 'Mes disponibilités', 'Mon profil'], home: '/my/appointments' }, // espace intervenant (spec 006), disponibilités (008)
-    bernard: { nav: ['Mes rendez-vous', 'Mes disponibilités', 'Mon profil'], home: '/my/appointments' },
-    nouveau: { nav: ['Mes rendez-vous', 'Mes disponibilités', 'Mon profil'], home: '/my/appointments' },
+    // Devis : spec 007 ; tableau de bord (accueil) et planning : spec 010 (AC-80).
+    admin: { nav: ['Tableau de bord', 'Interventions', 'Planning', 'Devis', 'Clients', 'Artisans'], home: '/dashboard' },
+    camille: { nav: ['Tableau de bord', 'Interventions', 'Planning', 'Devis', 'Clients', 'Artisans'], home: '/dashboard' },
+    // Espace intervenant (spec 006), planning (010), disponibilités (008).
+    martin: { nav: ['Mes rendez-vous', 'Mon planning', 'Mes disponibilités', 'Mon profil'], home: '/my/appointments' },
+    bernard: { nav: ['Mes rendez-vous', 'Mon planning', 'Mes disponibilités', 'Mon profil'], home: '/my/appointments' },
+    nouveau: { nav: ['Mes rendez-vous', 'Mon planning', 'Mes disponibilités', 'Mon profil'], home: '/my/appointments' },
     durand: { nav: ['Mes interventions', 'Mes devis'], home: '/my/interventions' }, // espace client (spec 005), devis (007)
     lambert: { nav: ['Mes interventions', 'Mes devis'], home: '/my/interventions' },
   }

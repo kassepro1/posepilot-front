@@ -57,4 +57,19 @@ attendu) pour prouver que rien n'est recalculé.
 
 ### Écarts au plan
 
-(à remplir pendant l'implémentation)
+1. **Composants regroupés** : `dashboard/components/` = `Figures` (liste `dl` des nombres, sert aux statuts et aux devis) et
+   `WorkloadTable` ; `planning/components/` = `PlanningTable`, `PlanningCell`, `PlanningLegend` et `slotTones.ts`. La
+   navigation de semaine vit dans `PlanningPage` (trois boutons et un filtre : un composant de plus n'apportait rien).
+2. **Teintes sans changement de `theme.ts`** : les quatre états utilisent des couleurs déjà au thème (`divider`,
+   `primary.main`, `primary.light`, `grey.100`) ; bordure pointillée pour « Réservé ». Aucune couleur nouvelle, l'orange reste
+   réservé à « À planifier ».
+3. **`badgeTones.ts` inchangé** : les statuts du tableau de bord réutilisent `StatusBadge` tel quel.
+4. **Pas de `app/routes.test.tsx`** : l'accueil selon le rôle est prouvé dans `Layout.test.tsx` (où vivaient déjà les tests
+   d'accueil) et `navigation.test.ts`.
+5. **« Mon planning »** à l'adresse `/my/planning` (comme les autres écrans de l'intervenant), même composant (`mine`) ;
+   aucune comparaison de rôle.
+6. **Retour du détail d'une intervention** : il lisait la première entrée du menu, devenue « Tableau de bord » ; il cherche
+   désormais l'entrée de la liste des interventions par son adresse (régression vue par AC-20).
+7. **Barre supérieure** : `flexWrap` sur la barre et le menu ; à 375 px, six entrées débordaient la page (AC-79 « sans
+   casser la page »). Sur grand écran, rien ne change.
+8. **`isRealDate`** monte dans `shared/ui/urlParams.ts` (servait aux interventions, sert au planning).

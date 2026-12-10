@@ -5,6 +5,8 @@ import type { ArtisanProfile, Invitation } from '../features/artisans/types'
 import type { QuoteDetail, QuoteSummary } from '../features/quotes/types'
 import type { Availability } from '../features/availability/types'
 import type { Notification } from '../features/notifications/types'
+import type { Dashboard } from '../features/dashboard/types'
+import type { Planning, PlanningSlot } from '../features/planning/types'
 
 export const artisan: Artisan = {
   id: 1, name: 'Atelier Martin', trades: ['KITCHEN'], phone: '0612345678', active: true,
@@ -155,4 +157,44 @@ export const unavailabilityConflict = (instance: string): ProblemDetail => ({
 export const notification: Notification = {
   id: 31, type: 'QUOTE_ACCEPTED', message: 'Le devis DEV-2026-0007 (INT-2026-0003) a été accepté.',
   interventionId: 3, quoteId: 7, artisanId: null, createdAt: '2026-12-09T10:12:00Z', read: false,
+}
+
+/** Contrat §2 `Dashboard` (spec 010), recopié tel quel. */
+export const dashboard: Dashboard = {
+  weekStart: '2026-12-07', weekEnd: '2026-12-13',
+  interventionsByStatus: { TO_SCHEDULE: 4, SCHEDULED: 3, IN_PROGRESS: 2, DONE: 2, CANCELLED: 1 },
+  readyToSchedule: 2,
+  scheduledThisWeek: 3,
+  quotes: { sent: 2, accepted: 6, refused: 1, expired: 1, acceptanceRate: 0.75 },
+  artisanWorkload: [{ artisan: { id: 1, name: 'Atelier Martin' }, occupiedSlots: 3, availableSlots: 10 }],
+}
+
+const WEEK = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']
+
+/** 14 demi-journées `FREE` de la semaine d'exemple, triées comme l'API ; `cells` remplace certaines (« 2026-12-07 MORNING »). */
+export const week = (cells: Record<string, Partial<PlanningSlot>> = {}): PlanningSlot[] =>
+  WEEK.flatMap((date) => (['MORNING', 'AFTERNOON'] as const).map((slot) => ({
+    date, slot, state: 'FREE' as const, intervention: null, heldBy: null, ...cells[`${date} ${slot}`],
+  })))
+
+const weekend = { '2026-12-12 MORNING': { state: 'OFF' }, '2026-12-12 AFTERNOON': { state: 'OFF' }, '2026-12-13 MORNING': { state: 'OFF' }, '2026-12-13 AFTERNOON': { state: 'OFF' } } as const
+
+/** Contrat §2 `Planning` : l'exemple (Atelier Martin, lundi matin occupé) complété à 14 cellules, plus un second intervenant. */
+export const planning: Planning = {
+  weekStart: '2026-12-07',
+  days: WEEK,
+  artisans: [
+    {
+      artisan: { id: 1, name: 'Atelier Martin', trades: ['KITCHEN'] },
+      slots: week({
+        '2026-12-07 MORNING': { state: 'BUSY', intervention: { id: 5, reference: 'INT-2026-0005' } },
+        '2026-12-08 MORNING': { state: 'HELD', heldBy: 'Camille Dupont' },
+        ...weekend,
+      }),
+    },
+    {
+      artisan: { id: 2, name: 'Bains Bernard', trades: ['BATHROOM', 'FLOORING'] },
+      slots: week({ '2026-12-09 MORNING': { state: 'OFF' }, '2026-12-09 AFTERNOON': { state: 'OFF' }, ...weekend }),
+    },
+  ],
 }

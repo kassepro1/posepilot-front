@@ -610,10 +610,14 @@ triés par `name`. État de chaque demi-journée, **premier cas vrai** :
 
 1. `BUSY` : créneau occupé ; `intervention` renseignée ;
 2. `OFF` : hors des disponibilités de l'artisan (§5.5) ;
-3. `HELD` : tenu par un hold actif ; `heldBy` renseigné ;
+3. `HELD` : tenu par un hold actif ; `heldBy` renseigné pour `STORE` et `ADMIN`, toujours `null`
+   pour un `ARTISAN` (il n'a pas à connaître le collaborateur du magasin) ;
 4. `FREE` : sinon.
 
-Un `ARTISAN` ne reçoit que sa propre ligne (même s'il n'est pas planifiable), `trade` ignoré.
+Un `ARTISAN` ne reçoit que sa propre ligne (même s'il n'est pas planifiable), `trade`
+ignoré (comme tout paramètre non déclaré) ; un `trade` hors de la liste reste un `400` (la validation précède le
+périmètre). Un rendez-vous tombé hors des disponibilités reste `BUSY` (règle 1). Le tableau de
+bord de l'intervenant est sa ligne de E40 : E39 reste réservé au staff.
 
 ## 4. Erreurs (RFC 9457)
 

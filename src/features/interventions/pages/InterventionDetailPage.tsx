@@ -66,9 +66,13 @@ export function InterventionDetailPage() {
   )
 }
 
-/** Retour vers la première entrée du menu (« Interventions » au magasin, « Mes interventions » ailleurs). */
+/**
+ * Retour vers la liste des interventions du menu (« Interventions » au magasin, « Mes interventions » au client),
+ * sinon sa première entrée (« Mes rendez-vous » de l'intervenant). Spec 010 : l'accueil du magasin n'est plus la liste.
+ */
 function Page({ children }: { children: ReactNode }) {
-  const back = useNavigation()[0] ?? { to: '/interventions', label: 'Interventions' }
+  const navigation = useNavigation()
+  const back = navigation.find((item) => item.to.endsWith('/interventions')) ?? navigation[0] ?? { to: '/interventions', label: 'Interventions' }
   return (
     <>
       <Link component={RouterLink} to={back.to} variant="body2" underline="hover" sx={{ display: 'inline-block', mb: 1.5 }}>

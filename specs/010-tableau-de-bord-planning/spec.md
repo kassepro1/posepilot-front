@@ -1,7 +1,7 @@
 # Spec 010 — Tableau de bord et planning des intervenants (front)
 
-Statut : **à faire** — périmètre et choix arrêtés par Momar le 2026-12-09 ; ils ne se
-rediscutent pas.
+Statut : **à coder** — périmètre et choix arrêtés par Momar le 2026-12-09 ; ils ne se
+rediscutent pas. Codage commencé le 2026-12-10.
 Plan : [plan.md](plan.md) · Tâches : [tasks.md](tasks.md) · Suivi : [tracking.md](tracking.md) ·
 Contrat (version 3, copie) : [docs/contrat-api.md](../../docs/contrat-api.md) §2 (`Dashboard`, `Planning`), §3.7
 

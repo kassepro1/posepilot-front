@@ -9,11 +9,13 @@ import { MyAvailabilityPage } from '../features/availability/pages/MyAvailabilit
 import { CustomerForm } from '../features/customers/components/CustomerForm'
 import { CustomerDetailPage } from '../features/customers/pages/CustomerDetailPage'
 import { CustomersPage } from '../features/customers/pages/CustomersPage'
+import { DashboardPage } from '../features/dashboard/pages/DashboardPage'
 import { CustomerInterventions } from '../features/interventions/components/CustomerInterventions'
 import { InterventionDetailPage } from '../features/interventions/pages/InterventionDetailPage'
 import { InterventionListPage } from '../features/interventions/pages/InterventionListPage'
 import { NewInterventionPage } from '../features/interventions/pages/NewInterventionPage'
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
+import { PlanningPage } from '../features/planning/pages/PlanningPage'
 import { NewQuotePage } from '../features/quotes/pages/NewQuotePage'
 import { QuoteDetailPage } from '../features/quotes/pages/QuoteDetailPage'
 import { QuotesPage } from '../features/quotes/pages/QuotesPage'
@@ -70,6 +72,10 @@ export const routes: RouteObject[] = [
       { path: 'quotes/:id', Component: QuoteDetailPage },
       { path: 'interventions/:id/quotes/new', Component: NewQuotePage },
       { path: 'notifications', Component: NotificationsPage }, // spec 009, tout utilisateur connecté
+      // Spec 010 : tableau de bord et planning du magasin ; planning de l'intervenant (sa ligne, l'API cloisonne).
+      { path: 'dashboard', Component: DashboardPage },
+      { path: 'planning', Component: PlanningPage },
+      { path: 'my/planning', element: <PlanningPage mine /> },
       { path: '*', Component: NotFoundPage },
     ],
   },

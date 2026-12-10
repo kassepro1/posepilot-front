@@ -7,7 +7,8 @@
 #           4) docs/contrat-api.md est identique dans les deux dépôts (s'ils sont côte à côte)
 #              et aucun plan ne porte de seconde copie du contrat ;
 #           5) aucune ancienne valeur française de Trade dans src/ (hors labels.ts) ;
-#           6) matrice OWASP d'AGENTS.md §4 septies : pas de « non couvert », une preuve automatique par ligne.
+#           6) matrice OWASP d'AGENTS.md §4 septies : pas de « non couvert », une preuve automatique par ligne ;
+#           7) aucune espace insécable littérale (U+00A0, U+202F) dans src/ ni e2e/ : séquences d'échappement (leçons L20, L26).
 # Sortie : 0 = vert ; 1 = rouge, avec une ligne « ECHEC » par défaut constaté.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -102,6 +103,11 @@ while IFS= read -r row; do
   grep -qE 'AC-[0-9]+|ESLint|gitleaks|npm audit|sri\.mjs' <<<"$proof" \
     || err "AGENTS.md §4 septies : ligne sans preuve automatique : ${row:0:60}…"
 done <<<"$owasp"
+
+# 7 — espaces insécables invisibles : écrites par un outil à la place de leur séquence d'échappement (L20, revenue en 010)
+while IFS= read -r file; do
+  err "espace insécable littérale dans $file : écrire \\u00a0 ou \\u202f (leçon L20)."
+done < <(grep -rlP '[\x{00a0}\x{202f}]' src e2e 2>/dev/null | grep -v node_modules | sort)
 
 if (( fail )); then
   echo "check-harness : ROUGE" >&2

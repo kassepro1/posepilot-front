@@ -48,11 +48,12 @@ function SignedInLayout() {
       </Link>
       <AppBar sx={{ bgcolor: 'grey.50', borderBottom: 1, borderColor: 'divider' }}>
         <Container maxWidth="lg">
-          <Toolbar disableGutters variant="dense" sx={{ gap: { xs: 2, md: 5 }, minHeight: 56 }}>
+          {/* Sur un écran étroit, la barre passe à la ligne au lieu d'élargir la page (spec 010, AC-79 : six entrées au magasin). */}
+          <Toolbar disableGutters variant="dense" sx={{ flexWrap: 'wrap', columnGap: { xs: 2, md: 5 }, rowGap: 0.5, minHeight: 56, py: { xs: 1, lg: 0 } }}>
             <Typography component="span" sx={{ fontWeight: 600, fontSize: '1.0625rem', letterSpacing: '-0.01em', color: 'primary.main' }}>
               PosePilot
             </Typography>
-            <Box component="nav" aria-label="Navigation principale" sx={{ display: 'flex', gap: 0.5 }}>
+            <Box component="nav" aria-label="Navigation principale" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
               {items.map((item) => (
                 <Button key={item.to} component={NavLink} to={item.to} sx={navLink}>{item.label}</Button>
               ))}

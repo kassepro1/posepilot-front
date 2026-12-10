@@ -40,6 +40,10 @@ export type QuoteAction = (typeof QUOTE_ACTIONS)[number]
 export const DAYS_OF_WEEK = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const
 export type DayOfWeek = (typeof DAYS_OF_WEEK)[number]
 
+/** Spec 010 (contrat §1) : état d'une demi-journée du planning, décidé par l'API (premier cas vrai, §3.7). */
+export const SLOT_STATES = ['FREE', 'HELD', 'BUSY', 'OFF'] as const
+export type SlotState = (typeof SLOT_STATES)[number]
+
 /** Contrat §2 `Artisan` (spec 006 : `trades`, type d'engagement, SIRET, onboarding). */
 export interface Artisan {
   id: number

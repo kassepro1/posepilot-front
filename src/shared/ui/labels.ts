@@ -1,6 +1,6 @@
 // Table de traduction unique : tout libellé français d'une valeur du contrat vient d'ici.
 // Un Record par enum : une valeur sans libellé ne compile pas.
-import type { ArtisanAction, DayOfWeek, DocumentType, EngagementType, InterventionStatus, OnboardingStatus, QuoteAction, QuoteStatus, Requirement, Role, Slot, Trade, VatRate } from '../api/types'
+import type { ArtisanAction, DayOfWeek, DocumentType, EngagementType, InterventionStatus, OnboardingStatus, QuoteAction, QuoteStatus, Requirement, Role, Slot, SlotState, Trade, VatRate } from '../api/types'
 
 export const STATUS_LABELS: Record<InterventionStatus, string> = {
   TO_SCHEDULE: 'À planifier',
@@ -144,3 +144,37 @@ export const READ_LABEL = 'Lue'
 /** Nom accessible du lien de la barre : « Notifications, 3 non lues », « Notifications, 1 non lue », « Notifications » à 0. */
 export const notificationsLinkLabel = (count: number) =>
   count > 0 ? `${NOTIFICATIONS_LABEL}, ${String(count)} ${count > 1 ? 'non lues' : 'non lue'}` : NOTIFICATIONS_LABEL
+
+// Spec 010 : planning.
+
+/** État d'une demi-journée (`state` de E40, décidé par l'API). Toujours écrit : la teinte ne fait que le doubler. */
+export const SLOT_STATE_LABELS: Record<SlotState, string> = {
+  FREE: 'Libre',
+  HELD: 'Réservé',
+  BUSY: 'Occupé',
+  OFF: 'Absent',
+}
+
+/** Légende du planning. */
+export const SLOT_STATE_DESCRIPTIONS: Record<SlotState, string> = {
+  FREE: 'demi-journée disponible',
+  HELD: 'créneau retenu pendant une planification',
+  BUSY: 'rendez-vous planifié',
+  OFF: 'hors des disponibilités',
+}
+
+// Spec 010 : tableau de bord. Nombres de devis par statut effectif (champs de `Dashboard.quotes`), au pluriel.
+
+export const QUOTE_COUNT_LABELS = {
+  sent: 'Envoyés',
+  accepted: 'Acceptés',
+  refused: 'Refusés',
+  expired: 'Expirés',
+} as const
+
+export const ACCEPTANCE_RATE_LABEL = 'Taux d’acceptation'
+export const READY_TO_SCHEDULE_LABEL = 'Prêtes à planifier'
+export const SCHEDULED_THIS_WEEK_LABEL = 'Rendez-vous cette semaine'
+
+/** « 3 / 10 demi-journées » : les deux nombres reçus, jamais un taux. */
+export const workloadLabel = (occupied: number, available: number) => `${String(occupied)} / ${String(available)} demi-journées`

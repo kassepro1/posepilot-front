@@ -30,7 +30,7 @@ test('E2E 15 — AC-65, AC-66, AC-68, AC-69 : martin coche le samedi après-midi
   const artisanProblems = await watchProblems(artisan.page, baseURL ?? '')
   const page = artisan.page
   await login(page, 'martin')
-  expect(await navEntries(page)).toEqual(['Mes rendez-vous', 'Mes disponibilités', 'Mon profil'])
+  expect(await navEntries(page)).toEqual(['Mes rendez-vous', 'Mon planning', 'Mes disponibilités', 'Mon profil'])
   await openMyAvailability(page)
   const grid = page.getByRole('table', { name: 'Semaine type' })
   await expect(grid.getByRole('checkbox', { name: 'Lundi matin' })).toBeChecked() // modèle par défaut

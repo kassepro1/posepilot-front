@@ -304,3 +304,27 @@ nommé) ; poser l'état de départ par l'écran sous test (tout marquer comme lu
 soi-même provoqué ; jamais un `waitForTimeout`.
 
 **Vérifier** : `e2e/notifications.e2e.ts` (E2E 18) vert seul et dans la suite complète, sur pile neuve.
+
+## L26 — Une entrée en tête du menu change tout ce qui lit « la première entrée » (2026-12-10)
+
+**Constat** : spec 010, « Tableau de bord » passe en tête du menu du magasin pour devenir l'accueil (AC-80). Le lien de retour
+du détail d'une intervention lisait `useNavigation()[0]` : il est devenu « ← Tableau de bord ». Seul AC-20, qui cliquait
+« ← Interventions », l'a vu. Même spec : `Intl` fr-FR écrit le pourcentage avec U+00A0 (« 75 % »), pas U+202F comme les
+milliers ; et l'outil d'écriture a de nouveau transformé des séquences `\u…` en caractères invisibles (L20).
+
+**Règle** : un écran qui veut une entrée précise du menu la cherche par son adresse (`find((item) => item.to.endsWith(…))`),
+jamais par sa position ; seule l'accueil lit `[0]`. Un attendu qui dépend d'`Intl` se recopie de la sortie réelle, pas de
+mémoire. L20 revenue : devenue garde exécutée.
+
+**Vérifier** : sabotage S10 du suivi 010 (AC-20 rouge) ; `bash scripts/check-harness.sh` (contrôle 7 : aucune espace
+insécable littérale dans `src/` ni `e2e/`).
+
+## L27 — `pgrep -f motif` se trouve lui-même dans un `bash -c` (2026-12-10)
+
+**Constat** : spec 010, l'attente « Maven a fini » (`until ! pgrep -f surefirebooter`) a tourné plus de 20 minutes après la fin
+des tests du back : la ligne de commande du shell qui lançait la boucle contenait elle-même `surefirebooter`.
+
+**Règle** : chercher un processus par `ps aux | grep '[s]urefirebooter'` (le crochet empêche de se trouver soi-même), et
+recouper avec `docker ps` ; une attente qui dure se vérifie à la main avant d'être crue.
+
+**Vérifier** : `ps aux | grep '[s]urefirebooter'` vide pendant que la boucle tourne encore = boucle fausse.

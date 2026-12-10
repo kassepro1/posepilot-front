@@ -1,27 +1,27 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { json, mockApi, sequence } from '../test/api'
-import { me, page, problem, summary } from '../test/fixtures'
+import { dashboard, me, page, problem, summary } from '../test/fixtures'
 import { renderAt } from '../test/render'
 
 const navLinks = () => within(screen.getByRole('navigation', { name: 'Navigation principale' })).queryAllByRole('link').map((l) => l.textContent)
 
 describe('Barre supérieure selon Me.roles', () => {
-  it('AC-38, AC-48 — STORE : « Interventions », « Devis » (spec 007), « Clients », « Artisans », le nom et « Se déconnecter »', async () => {
+  it('AC-38, AC-48, AC-80 — STORE : « Tableau de bord », « Interventions », « Planning » (spec 010), « Devis » (spec 007), « Clients », « Artisans », le nom et « Se déconnecter »', async () => {
     mockApi({ 'GET /api/v1/interventions': page([summary]) })
     renderAt('/interventions', { me: me.STORE })
 
     expect(await screen.findByText('Camille Dupont')).toBeInTheDocument()
-    expect(navLinks()).toEqual(['Interventions', 'Devis', 'Clients', 'Artisans'])
+    expect(navLinks()).toEqual(['Tableau de bord', 'Interventions', 'Planning', 'Devis', 'Clients', 'Artisans'])
     expect(screen.getByRole('link', { name: 'Se déconnecter' })).toBeInTheDocument()
   })
 
-  it('AC-38, AC-69 — ARTISAN : « Mes rendez-vous », « Mes disponibilités » (spec 008) et « Mon profil » seulement (spec 006)', async () => {
+  it('AC-38, AC-69, AC-80 — ARTISAN : « Mes rendez-vous », « Mon planning » (spec 010), « Mes disponibilités » (spec 008) et « Mon profil » seulement (spec 006)', async () => {
     mockApi({ 'GET /api/v1/interventions': page([summary]) })
     renderAt('/interventions', { me: me.ARTISAN })
 
     expect(await screen.findByText('Atelier Martin', { selector: '[data-testid="user-name"]' })).toBeInTheDocument()
-    expect(navLinks()).toEqual(['Mes rendez-vous', 'Mes disponibilités', 'Mon profil'])
+    expect(navLinks()).toEqual(['Mes rendez-vous', 'Mon planning', 'Mes disponibilités', 'Mon profil'])
   })
 
   it('AC-38 — sans rôle : aucune entrée de données, un message', async () => {
@@ -42,12 +42,23 @@ describe('Barre supérieure selon Me.roles', () => {
     expect(router.state.location.pathname).toBe('/my/interventions')
   })
 
-  it('AC-38 — STORE arrive sur les interventions depuis /', async () => {
-    mockApi({ 'GET /api/v1/interventions': page([summary]) })
-    const { router } = renderAt('/', { me: me.STORE })
+  it('AC-38, AC-80 — STORE et ADMIN arrivent sur le tableau de bord depuis / (spec 010)', async () => {
+    for (const role of ['STORE', 'ADMIN'] as const) {
+      const api = mockApi({ 'GET /api/v1/dashboard': dashboard })
+      const { router } = renderAt('/', { me: me[role] })
+      expect(await screen.findByRole('heading', { level: 1, name: 'Tableau de bord' })).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/dashboard')
+      expect(api.to('GET /api/v1/dashboard')).toHaveLength(1)
+      cleanup()
+    }
+  })
 
+  it('AC-80 — ARTISAN arrive sur « Mes rendez-vous » depuis / ; E39 n’est pas appelé', async () => {
+    const api = mockApi({ 'GET /api/v1/interventions': page([summary]) })
+    const { router } = renderAt('/', { me: me.ARTISAN })
     expect(await screen.findByText('INT-2026-0003')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/interventions')
+    expect(router.state.location.pathname).toBe('/my/appointments')
+    expect(api.to('GET /api/v1/dashboard')).toHaveLength(0)
   })
 
   it('AC-38 — une URL hors de la navigation se charge et affiche le refus de l’API (le front ne protège pas)', async () => {
@@ -56,7 +67,7 @@ describe('Barre supérieure selon Me.roles', () => {
 
     expect(await screen.findByText('Accès refusé.')).toBeInTheDocument()
     expect(server.to('GET /api/v1/artisans')).toHaveLength(1)
-    expect(navLinks()).toEqual(['Mes rendez-vous', 'Mes disponibilités', 'Mon profil'])
+    expect(navLinks()).toEqual(['Mes rendez-vous', 'Mon planning', 'Mes disponibilités', 'Mon profil'])
   })
 })
 
@@ -92,7 +103,7 @@ describe('Barre supérieure — notifications (spec 009)', () => {
 
   it('AC-71 — pour chaque rôle (ADMIN, STORE, ARTISAN, CUSTOMER) ; sans rôle, ni lien ni appel à E37 (E37 ne lui est pas ouvert)', async () => {
     for (const role of ['ADMIN', 'STORE', 'ARTISAN', 'CUSTOMER'] as const) {
-      const server = mockApi({ 'GET /api/v1/interventions': page([summary]), [UNREAD]: { count: 2 } })
+      const server = mockApi({ 'GET /api/v1/interventions': page([summary]), 'GET /api/v1/dashboard': dashboard, [UNREAD]: { count: 2 } }) // accueil du magasin : tableau de bord (spec 010)
       const { unmount } = renderAtWithUnmount('/', role)
       expect(await banner().findByRole('link', { name: 'Notifications, 2 non lues' })).toBeInTheDocument()
       expect(server.to(UNREAD)).toHaveLength(1)
@@ -111,7 +122,7 @@ describe('Barre supérieure — notifications (spec 009)', () => {
     expect(await screen.findByText('INT-2026-0003')).toBeInTheDocument()
     await waitFor(() => { expect(server.to(UNREAD)).toHaveLength(1) })
     expect(banner().getByRole('link', { name: 'Notifications' })).toBeInTheDocument()
-    expect(navLinks()).toEqual(['Interventions', 'Devis', 'Clients', 'Artisans'])
+    expect(navLinks()).toEqual(['Tableau de bord', 'Interventions', 'Planning', 'Devis', 'Clients', 'Artisans']) // spec 010
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.queryByText('Une erreur interne est survenue.')).not.toBeInTheDocument()
   })

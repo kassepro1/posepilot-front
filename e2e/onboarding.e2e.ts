@@ -75,7 +75,7 @@ test('E2E 11 — AC-49 à AC-54 : camille invite un auto-entrepreneur, nouveau l
   const artisanProblems = await watchProblems(artisan.page, baseURL ?? '')
   await login(artisan.page, 'nouveau')
   await expect(artisan.page).toHaveURL(/\/my\/appointments$/)
-  expect(await navEntries(artisan.page)).toEqual(['Mes rendez-vous', 'Mes disponibilités', 'Mon profil']) // disponibilités : spec 008
+  expect(await navEntries(artisan.page)).toEqual(['Mes rendez-vous', 'Mon planning', 'Mes disponibilités', 'Mon profil']) // disponibilités : spec 008 ; planning : spec 010
   await expect(artisan.page.getByText('Aucun rendez-vous à venir.')).toBeVisible()
   await artisan.page.getByRole('link', { name: 'Mon profil' }).click()
   await expect(artisan.page.getByRole('heading', { level: 1, name: 'Mon profil' })).toBeVisible()
@@ -165,7 +165,7 @@ test('E2E 12 — AC-55, AC-56, AC-38 : martin, ses rendez-vous et son profil san
   const query = new URL((await appointments).url()).searchParams
   expect(query.get('sort')).toBe('SCHEDULED_ASC')
   expect(query.get('dateFrom')).toBe(inDays(0))
-  expect(await navEntries(page)).toEqual(['Mes rendez-vous', 'Mes disponibilités', 'Mon profil']) // disponibilités : spec 008
+  expect(await navEntries(page)).toEqual(['Mes rendez-vous', 'Mon planning', 'Mes disponibilités', 'Mon profil']) // disponibilités : spec 008 ; planning : spec 010
   await expect(page.getByRole('heading', { level: 1, name: 'Mes rendez-vous' })).toBeVisible()
   await expect(page.getByRole('columnheader')).toHaveText(['Rendez-vous', 'Référence', 'Client', 'Adresse', 'Statut'])
   await capture(page, '28-mes-rendez-vous')

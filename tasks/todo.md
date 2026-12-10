@@ -107,6 +107,12 @@ cochée échappe à ce contrôle ; il n'échappe ni à la revue ni à la défini
 
 ## En cours
 
+- [ ] **Spec 010 — Tableau de bord et planning** (`specs/010-tableau-de-bord-planning/`), statut « à coder »
+  - [x] Tableau de bord (E39 : statuts, à planifier, devis et taux, charge en table + barre), planning (E40 : table semaine × demi-journées, légende, navigation de semaine par l'URL, filtre métier), « Mon planning », accueil selon le rôle (2026-12-10)
+  - [x] AC-75 à AC-80 vus rouges puis verts ; 452 tests ; 13 sabotages ; aucun indicateur calculé (test de source) ; +4,3 kB gzip, aucune dépendance
+  - [x] Suite E2E : E2E 20 (camille), E2E 21 (martin) vus rouges par sabotage ; 21/21 verts sur pile neuve ; captures 50 à 55
+  - [ ] Revue, commit (orchestrateur) ; statut « livrée »
+
 - [ ] **Spec 009 — Notifications** (`specs/009-notifications/`), statut « à coder »
   - [x] Lien « Notifications » de la barre (nombre de E37 interrogé toutes les 30 s, onglet visible, arrêt sur refus), écran paginé avec filtre « Non lues seulement », lecture (E38) et lien vers la cible (2026-12-10)
   - [x] AC-71 à AC-74 vus rouges puis verts ; 407 tests ; 13 sabotages ; stables sous charge ; horloge simulée (L24)

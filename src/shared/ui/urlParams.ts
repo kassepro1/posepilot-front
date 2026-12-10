@@ -12,3 +12,9 @@ export function normalizeQuery(value: string | null): string | undefined {
 
 /** Page (entier ≥ 0) ; 0 sinon. */
 export const readPage = (value: string | null) => (value !== null && PAGE.test(value) ? Number(value) : 0)
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** `YYYY-MM-DD` et date réelle : l'aller-retour par Date écarte `2026-02-31`. */
+export const isRealDate = (value: string | null): value is string =>
+  value !== null && ISO_DATE.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value)

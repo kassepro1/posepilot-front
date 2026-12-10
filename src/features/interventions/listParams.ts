@@ -1,15 +1,10 @@
 import { INTERVENTION_STATUSES, type InterventionStatus } from '../../shared/api/types'
-import { normalizeQuery, POSITIVE_ID, readPage } from '../../shared/ui/urlParams'
+import { isRealDate, normalizeQuery, POSITIVE_ID, readPage } from '../../shared/ui/urlParams'
 import type { InterventionListParams } from './types'
 
 // Les paramètres d'URL viennent de l'utilisateur : liste blanche avant tout usage.
 const isStatus = (value: string | null): value is InterventionStatus =>
   INTERVENTION_STATUSES.some((status) => status === value)
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
-
-/** `YYYY-MM-DD` et date réelle : l'aller-retour par Date écarte `2026-02-31`. */
-const isRealDate = (value: string | null): value is string =>
-  value !== null && ISO_DATE.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value)
 
 export function readListParams(search: URLSearchParams): InterventionListParams {
   const status = search.get('status')

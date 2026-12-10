@@ -9,17 +9,21 @@ const interventions: NavItem = { to: '/interventions', label: 'Interventions' }
 const customers: NavItem = { to: '/customers', label: 'Clients' }
 const artisans: NavItem = { to: '/artisans', label: 'Artisans' }
 const quotes: NavItem = { to: '/quotes', label: 'Devis' } // spec 007
+const dashboard: NavItem = { to: '/dashboard', label: 'Tableau de bord' } // spec 010
+const planning: NavItem = { to: '/planning', label: 'Planning' } // spec 010
 
 /**
  * Entrées de menu par rôle reçu de E10 (AGENTS.md §4 quinquies). C'est de l'affichage : la table dit
- * quoi montrer, l'API dit quoi permettre (une URL saisie à la main reçoit son refus).
+ * quoi montrer, l'API dit quoi permettre (une URL saisie à la main reçoit son refus). La première entrée
+ * est l'accueil (`HomePage`, spec 010 AC-80) : une seule table décide du menu et de l'accueil.
  */
 const NAVIGATION: Record<Role, NavItem[]> = {
-  ADMIN: [interventions, quotes, customers, artisans],
-  STORE: [interventions, quotes, customers, artisans],
-  // Espace intervenant (spec 006) ; ses disponibilités (spec 008).
+  ADMIN: [dashboard, interventions, planning, quotes, customers, artisans],
+  STORE: [dashboard, interventions, planning, quotes, customers, artisans],
+  // Espace intervenant (spec 006) ; son planning (spec 010) ; ses disponibilités (spec 008).
   ARTISAN: [
     { to: '/my/appointments', label: 'Mes rendez-vous' },
+    { to: '/my/planning', label: 'Mon planning' },
     { to: '/my/availability', label: 'Mes disponibilités' },
     { to: '/my/profile', label: 'Mon profil' },
   ],

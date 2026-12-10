@@ -28,7 +28,7 @@ test('E2E 13 — AC-57 à AC-63 : camille rédige un devis de deux lignes et l�
 
   // Une intervention neuve pour Mme Durand.
   await login(page, 'camille', '/interventions')
-  expect(await navEntries(page)).toEqual(['Interventions', 'Devis', 'Clients', 'Artisans'])
+  expect(await navEntries(page)).toEqual(['Tableau de bord', 'Interventions', 'Planning', 'Devis', 'Clients', 'Artisans']) // spec 010
   await page.getByRole('link', { name: 'Nouvelle intervention' }).click()
   await page.getByLabel('Rechercher un client').fill('Durand')
   await expect(page.getByRole('option', { name: 'Mme Durand · durand@example.org' })).toBeAttached()
@@ -66,12 +66,12 @@ test('E2E 13 — AC-57 à AC-63 : camille rédige un devis de deux lignes et l�
   // Deux lignes, prix à la française : 1 234,50 € et 8,90 € (envoyés 123450 et 890 centimes, sans total).
   await page.getByLabel('Quantité, ligne 1').fill('1')
   await page.getByLabel('Prix unitaire HT (€), ligne 1').fill('1 234,50')
-  await page.getByLabel('TVA, ligne 1').selectOption({ label: '10 %' })
+  await page.getByLabel('TVA, ligne 1').selectOption({ label: '10\u00a0%' })
   await page.getByRole('button', { name: 'Ajouter une ligne' }).click()
   await page.getByLabel('Désignation, ligne 2').fill('Plinthes chêne (m)')
   await page.getByLabel('Quantité, ligne 2').fill('12,5')
   await page.getByLabel('Prix unitaire HT (€), ligne 2').fill('8,90')
-  await page.getByLabel('TVA, ligne 2').selectOption({ label: '20 %' })
+  await page.getByLabel('TVA, ligne 2').selectOption({ label: '20\u00a0%' })
   const createdResponse = page.waitForResponse(isQuoteWrite('POST', /^\/api\/v1\/interventions\/\d+\/quotes$/))
   await page.getByRole('button', { name: 'Créer le brouillon' }).click()
   const createdReply = await createdResponse
