@@ -565,7 +565,8 @@ demi-journée retirée → `409 UNAVAILABILITY_CONFLICT`.
 de chaque jour) ; `reason` optionnel, 200 caractères au plus. Vérifications : `400`
 (`VALIDATION_ERROR`, `DATE_IN_PAST`, `DATE_TOO_FAR` : ils visent la période, §4) → `404` → un
 rendez-vous `SCHEDULED` ou `IN_PROGRESS` de l'artisan tombe dans la période →
-`409 UNAVAILABILITY_CONFLICT`. **Personne ne peut forcer** : ni l'artisan, ni `STORE`, ni
+`409 UNAVAILABILITY_CONFLICT` → plus de 50 indisponibilités non terminées →
+`409 UNAVAILABILITY_LIMIT_REACHED`. **Personne ne peut forcer** : ni l'artisan, ni `STORE`, ni
 `ADMIN` (§5.5). Deux indisponibilités peuvent se chevaucher. Succès : `201` sans en-tête
 `Location`. E34 et E35 ne prennent pas de `version` et ne la changent pas ; seul E33 la vérifie
 et l'incrémente. Le `detail` du `409` donne le nombre total de rendez-vous en conflit, même
@@ -694,6 +695,7 @@ ou d'un `403` est générique : il ne dit ni pourquoi le jeton est refusé, ni q
 | `QUOTE_NOT_ACCEPTED` | 409 | planification ou hold sans devis accepté | 007 |
 | `OUTSIDE_AVAILABILITY` | 409 | créneau hors des disponibilités de l'artisan | 008 |
 | `UNAVAILABILITY_CONFLICT` | 409 | indisponibilité ou retrait de disponibilité sur un créneau déjà réservé | 008 |
+| `UNAVAILABILITY_LIMIT_REACHED` | 409 | E34 : l'artisan a déjà 50 indisponibilités non terminées (`dateTo` ≥ aujourd'hui) | 008 |
 | `INTERNAL_ERROR` | 500 | toute erreur non prévue (aucun détail technique dans `detail`) | 001 |
 
 ## 5. Réservations et concurrence
@@ -1002,11 +1004,13 @@ décimale exacte (jamais de flottant). Exemple de référence (objet `QuoteDetai
   "occurredAt": "2026-12-09T10:12:00Z",
   "aggregateType": "QUOTE",
   "aggregateId": 7,
-  "actor": { "sub": "00000000-0000-4000-8000-000000000005", "name": "Mme Durand" },
+  "actor": { "sub": "00000000-0000-4000-8000-000000000005", "name": null },
   "payload": { "quoteId": 7, "number": "DEV-2026-0007", "interventionId": 3, "reference": "INT-2026-0003", "customerId": 4 }
 }
 ```
-`actor` vaut `null` pour un événement sans utilisateur. `aggregateType` : `INTERVENTION`,
+`actor` vaut `null` pour un événement sans utilisateur. `actor.name` n'est renseigné que pour
+un collaborateur (`STORE`, `ADMIN`) ; pour un `CUSTOMER` ou un `ARTISAN` il vaut `null` (aucune
+donnée personnelle dans un topic conservé et rejouable : `sub` suffit). `aggregateType` : `INTERVENTION`,
 `QUOTE`, `ARTISAN`.
 
 | `type` | Agrégat | Émis par | `payload` |

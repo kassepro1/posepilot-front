@@ -40,10 +40,10 @@ test('E2E 13 — AC-57 à AC-63 : camille rédige un devis de deux lignes et l�
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^INT-\d{4}-\d{4,}$/)
   const reference = (await page.getByRole('heading', { level: 1 }).innerText()).trim()
 
-  // Sans devis accepté : pas de planification, et le motif est dit (AC-62).
+  // Sans devis accepté : pas de planification, et une mention neutre (AC-62 : le front ne devine pas le motif).
   const quoteBlock = page.getByRole('region', { name: 'Devis' })
   await expect(quoteBlock.getByText('Aucun devis')).toBeVisible()
-  await expect(page.getByText('Planification indisponible : elle demande un devis accepté par le client.')).toBeVisible()
+  await expect(page.getByText('Planification indisponible pour le moment.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Planifier' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Annuler l’intervention' })).toBeVisible()
   await capture(page, '30-intervention-sans-devis')

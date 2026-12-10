@@ -303,4 +303,20 @@ describe('Devis — brouillon et envoi (magasin)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Le devis a été modifié entre-temps.')
     expect(screen.getByLabelText('Désignation, ligne 3')).toHaveValue('Plinthes chêne')
   })
+
+  it('AC-59 — STALE_VERSION à l’enregistrement puis « Recharger » : saisie remplacée par la version relue, « Envoyer au client » de nouveau possible', async () => {
+    const fresh: QuoteDetail = { ...draftQuote, version: 3 }
+    const api = mockApi({ [DETAIL]: sequence(draftQuote, fresh), [UPDATE]: conflict('STALE_VERSION', 'Version 2 périmée.', '/api/v1/quotes/7') })
+    const { user } = renderAt('/quotes/7')
+    const description = await screen.findByLabelText('Désignation, ligne 3')
+    await user.clear(description)
+    await user.type(description, 'Plinthes chêne')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }))
+    await user.click(await screen.findByRole('button', { name: 'Recharger' }))
+
+    await waitFor(() => { expect(screen.getByLabelText('Désignation, ligne 3')).toHaveValue(draftQuote.lines[2]?.description) })
+    expect(api.to(DETAIL)).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Envoyer au client' })).toBeEnabled()
+    expect(screen.queryByText('Enregistrez les modifications avant d’envoyer le devis.')).not.toBeInTheDocument()
+  })
 })

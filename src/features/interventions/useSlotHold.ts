@@ -14,7 +14,8 @@ const release = (interventionId: string, held: Hold) => deleteHold(interventionI
  * - pose 300 ms après le dernier changement du choix ;
  * - à chaque nouveau choix : libère l'ancien hold, puis pose le nouveau ;
  * - un seul appel en vol à la fois, le dernier choix gagne (une réponse périmée est libérée) ;
- * - libère au démontage (fermeture du formulaire, départ de la page, planification réussie).
+ * - libère au démontage (fermeture du formulaire, départ de la page, planification réussie)
+ * et à la fermeture de l'onglet (`pagehide`).
  * Rend le hold tenu pour le choix courant, ou `null`.
  */
 export function useSlotHold(interventionId: string, choice: HoldRequest | null, onRejected: (error: unknown) => void): Hold | null {
@@ -55,10 +56,16 @@ export function useSlotHold(interventionId: string, choice: HoldRequest | null, 
 
   useEffect(() => {
     const state = ref.current
-    return () => {
-      state.wanted = UNMOUNTED
+    const releaseHeld = () => {
       if (state.held) void release(interventionId, state.held)
       state.held = null
+    }
+    // Fermeture de l'onglet : le démontage ne part pas, `pagehide` si (DELETE en keepalive).
+    window.addEventListener('pagehide', releaseHeld)
+    return () => {
+      window.removeEventListener('pagehide', releaseHeld)
+      state.wanted = UNMOUNTED
+      releaseHeld()
     }
   }, [interventionId])
 

@@ -1,5 +1,6 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DOCUMENT_TYPES } from '../../../shared/api/types'
 import { json, mockApi, sequence } from '../../../test/api'
 import { artisanProfile, me, problem } from '../../../test/fixtures'
 import { renderAt } from '../../../test/render'
@@ -78,7 +79,7 @@ describe('Mon profil : compléter et soumettre son dossier', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T10:00:00') }) })
   afterEach(() => { vi.useRealTimers() })
 
-  it('AC-54 — DOCUMENTS_PENDING + EDIT : statut, ce qui manque, « Modifier » et le formulaire des pièces (types du type d’engagement)', async () => {
+  it('AC-54 — DOCUMENTS_PENDING + EDIT : statut, ce qui manque, « Modifier » et le formulaire des pièces (tous les types du contrat)', async () => {
     mockApi({ [PROFILE]: pending })
     renderAt('/my/profile', { me: me.ARTISAN })
 
@@ -88,18 +89,25 @@ describe('Mon profil : compléter et soumettre son dossier', () => {
     expect(screen.getByRole('button', { name: 'Modifier' })).toBeInTheDocument()
     const type = within(documentForm()).getByLabelText('Type de pièce')
     expect([...type.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
-      'Choisir une pièce', 'Assurance décennale', 'Responsabilité civile professionnelle', 'Extrait Kbis', 'Avis de situation INSEE',
+      'Choisir une pièce', 'Assurance décennale', 'Responsabilité civile professionnelle', 'Extrait Kbis', 'Avis de situation INSEE', 'Contrat de travail',
     ])
     expect(screen.queryByRole('button', { name: 'Soumettre mon dossier' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: '← Artisans' })).not.toBeInTheDocument()
   })
 
-  it('AC-54 — employé : seul le contrat de travail est proposé', async () => {
+  it('AC-54 — employé : le front ne filtre pas les pièces selon l’engagement, tous les DocumentType sont proposés (missingRequirements guide)', async () => {
     mockApi({ [PROFILE]: { ...pending, engagementType: 'EMPLOYEE', siret: null, documents: [] } })
     renderAt('/my/profile', { me: me.ARTISAN })
 
     const type = within(await screen.findByRole('form', { name: 'Déclarer une pièce' })).getByLabelText('Type de pièce')
-    expect([...type.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Choisir une pièce', 'Contrat de travail'])
+    expect([...type.querySelectorAll('option')].map((o) => o.getAttribute('value'))).toEqual(['', ...DOCUMENT_TYPES])
+  })
+
+  it('AC-54 — aucune table « pièces par type d’engagement » dans le code : c’est l’API qui dit ce qui manque', () => {
+    const sources = import.meta.glob(['/src/**/*.{ts,tsx}', '!/src/**/*.test.{ts,tsx}'], { query: '?raw', import: 'default', eager: true })
+    for (const [file, source] of Object.entries(sources)) {
+      expect(source, file).not.toMatch(/DOCUMENT_TYPES_BY|BY_ENGAGEMENT/)
+    }
   })
 
   it('AC-54 — assurance sans date ou à date passée : message sous le champ, aucune requête ; valide : PUT avec version, la fiche renvoyée s’affiche', async () => {

@@ -14,7 +14,7 @@ interface Props {
 
 /**
  * Une action par transition autorisée. La première est l'action dominante (`contained`), sauf l'annulation,
- * qui ne l'est jamais (spec 007 : sans devis accepté, il ne reste qu'elle ; « Créer un devis » domine alors).
+ * qui ne l'est jamais (spec 007 : quand la planification n'est pas proposée, il ne reste qu'elle ; « Créer un devis » domine alors).
  * `SCHEDULED` ouvre le formulaire de planification au lieu d'appeler E3 ;
  * une fois le formulaire ouvert, c'est lui qui porte l'action dominante.
  */

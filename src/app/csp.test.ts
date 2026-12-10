@@ -3,6 +3,7 @@ import html from '../../index.html?raw'
 import nginx from '../../nginx.conf?raw'
 import dockerfile from '../../Dockerfile?raw'
 import pkg from '../../package.json'
+import ci from '../../.github/workflows/ci.yml?raw'
 
 // Garde de configuration ; la preuve d'exécution (curl sur l'image Docker) est dans le suivi 003.
 describe('CSP', () => {
@@ -23,7 +24,9 @@ describe('CSP', () => {
     const keycloak = new URL(oidcSettings.authority).origin
 
     expect(keycloak).toBe('http://localhost:8081')
-    expect(directives['connect-src']).toBe(`'self' ${keycloak}`)
+    // nginx.conf est un modèle : l'origine de VITE_OIDC_AUTHORITY y est écrite à la construction de l'image ;
+    // rendu avec la valeur par défaut, connect-src vaut `'self' ${keycloak}` (scripts/nginx-conf.test.ts).
+    expect(directives['connect-src']).toBe("'self' ${OIDC_ORIGIN}")
     expect(directives['form-action']).toBe("'self'")
     expect(directives['frame-ancestors']).toBe("'none'")
     expect(directives).not.toHaveProperty('frame-src')
@@ -72,6 +75,26 @@ describe('nginx — limitation de débit (contrat §6.7)', () => {
     })
     expect(nginx).toMatch(/map \$status \$retry_after \{\s*429\s+1;\s*default "";\s*\}/)
     expect(nginx).toContain('add_header Retry-After $retry_after always;')
+  })
+})
+
+describe('CI — dépendances vulnérables (OWASP A06)', () => {
+  it('A06 — npm audit --audit-level=high tourne à chaque push et chaque semaine, même sans commit', () => {
+    expect(ci).toMatch(/^ {2}schedule:\n {4}- cron: '0 6 \* \* 1'$/m)
+    const audit = /^ {2}audit:\n([\s\S]+?)\n\n/m.exec(ci)?.[1] ?? ''
+    expect(audit).toContain("if: github.event_name == 'schedule'")
+    expect(audit).toContain('- run: npm audit --audit-level=high')
+    expect((ci.match(/- run: npm audit --audit-level=high$/gm) ?? []).length).toBe(2) // job test (push, PR) et job audit
+  })
+})
+
+describe('nginx — limite de déploiement assumée (AGENTS.md §4 septies)', () => {
+  it('AC-81 — la clé de débit est l’adresse du pair TCP : aucun set_real_ip_from ni real_ip_header (un X-Forwarded-For forgé ne choisit pas sa clé)', () => {
+    // Derrière un proxy, tout arrive de son adresse : la limite devient globale tant que set_real_ip_from
+    // n'est pas réglé sur l'adresse du proxy (et lui seul). Démonstration : nginx est exposé directement.
+    expect(nginx).not.toMatch(/set_real_ip_from|real_ip_header|real_ip_recursive/)
+    expect(nginx).not.toMatch(/limit_req_zone \$(http_x_forwarded_for|proxy_add_x_forwarded_for)/)
+    expect(nginx).toMatch(/^\s*listen 80;$/m) // HTTP seul : TLS hors du périmètre de la démonstration
   })
 })
 

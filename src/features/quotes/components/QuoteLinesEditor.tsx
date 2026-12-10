@@ -72,7 +72,8 @@ export function QuoteLinesEditor({ quote, submitLabel, pendingLabel, pending, bu
 
   // Rappels stables (mise à jour fonctionnelle) : une ligne non touchée ne se rend pas à nouveau (LineRow mémorisé).
   const markDirty = useCallback(() => { setDirty(true) }, [])
-  useEffect(() => { if (dirty) onDirtyChange?.(true) }, [dirty, onDirtyChange])
+  // `false` remonte aussi : un éditeur remonté (version relue après « Recharger ») n'a plus de saisie en attente.
+  useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
   const update = useCallback((key: number, patch: Partial<LineInput>) => {
     setLines((current) => current.map((line) => (line.key === key ? { ...line, input: { ...line.input, ...patch }, total: null } : line)))
     markDirty()

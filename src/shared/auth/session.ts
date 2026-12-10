@@ -41,9 +41,19 @@ const DEFAULT_PAGE = '/interventions'
 /** Liste blanche d'un `returnTo` : chemin interne seulement (pas de redirection ouverte), hors pages de connexion. */
 export function safeReturnTo(value: unknown): string {
   if (typeof value !== 'string' || value.length > 500) return DEFAULT_PAGE
+  // Caractères de contrôle : l'analyseur d'URL retire \t et \n, « /\t/evil » deviendrait « //evil ».
+  // eslint-disable-next-line no-control-regex -- c'est précisément ce qu'on refuse
+  if (/[\u0000-\u001F\u007F]/.test(value)) return DEFAULT_PAGE
   if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return DEFAULT_PAGE
-  if (/^\/(login|auth)(\/|\?|$)/.test(value)) return DEFAULT_PAGE
-  return value
+  let url: URL
+  try {
+    url = new URL(value, window.location.origin)
+  } catch {
+    return DEFAULT_PAGE
+  }
+  if (url.origin !== window.location.origin) return DEFAULT_PAGE
+  if (/^\/(login|auth)(\/|$)/.test(url.pathname)) return DEFAULT_PAGE
+  return url.pathname + url.search + url.hash
 }
 
 /** Redirige vers Keycloak (code + PKCE) ; la page voulue voyage dans l'état du flux. */

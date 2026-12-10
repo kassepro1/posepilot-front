@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { json, mockApi, sequence } from '../../../test/api'
 import { artisanProfile, availability, problem, unavailabilityConflict } from '../../../test/fixtures'
 import { renderAt } from '../../../test/render'
+import { PROBLEM_CODE_LABELS } from '../../../shared/ui/labels'
 
 const GET = 'GET /api/v1/artisans/1/availability'
 const PROFILE = 'GET /api/v1/artisans/1'
@@ -323,6 +324,25 @@ describe('Disponibilités : absences', () => {
 
     await user.click(within(alert).getByRole('link', { name: 'INT-2026-0005' }))
     await waitFor(() => { expect(router.state.location.pathname).toBe('/interventions/5') })
+  })
+})
+
+describe('Disponibilités : limite d’absences', () => {
+  it('AC-66 — 409 UNAVAILABILITY_LIMIT_REACHED : libellé et detail de l’API, saisie conservée, une seule requête', async () => {
+    const detail = 'L’artisan a déjà 50 indisponibilités en cours ou à venir.'
+    const api = mockApi({ ...routes, [ADD]: json(problem(409, 'UNAVAILABILITY_LIMIT_REACHED', detail, '/api/v1/artisans/1/unavailabilities'), 409) })
+    const { user } = renderAt(URL)
+    await fillAbsence(user)
+
+    await declare(user)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(PROBLEM_CODE_LABELS.UNAVAILABILITY_LIMIT_REACHED)
+    expect(alert).toHaveTextContent(detail)
+    expect(within(form()).getByLabelText('Du')).toHaveValue('2026-12-21')
+    expect(within(form()).getByLabelText('Au')).toHaveValue('2027-01-01')
+    expect(within(form()).getByLabelText('Motif (facultatif)')).toHaveValue('Congés')
+    expect(api.to(ADD)).toHaveLength(1)
   })
 })
 

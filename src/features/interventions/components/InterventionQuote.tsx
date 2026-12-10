@@ -21,7 +21,8 @@ interface Props {
  */
 export function InterventionQuote({ intervention, canCreate, quoteLink }: Props) {
   const { quote } = intervention
-  // SCHEDULED est permis par les transitions mais l'API dit « pas planifiable » : il manque le devis accepté (contrat §1, `schedulable`).
+  // SCHEDULED est permis par les transitions mais l'API dit « pas planifiable » (contrat §1, `schedulable`).
+  // Le motif n'est pas dans la réponse : le front ne le devine pas (un refus de l'API, lui, porte son `detail`).
   const waitingForQuote = !intervention.schedulable && intervention.allowedTransitions.includes('SCHEDULED')
   return (
     <Box component="section" aria-labelledby="intervention-quote-title" sx={{ mt: 4, pt: 3, borderTop: 1, borderColor: 'divider' }}>
@@ -47,7 +48,7 @@ export function InterventionQuote({ intervention, canCreate, quoteLink }: Props)
       )}
       {waitingForQuote && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-          Planification indisponible : elle demande un devis accepté par le client.
+          Planification indisponible pour le moment.
         </Typography>
       )}
     </Box>

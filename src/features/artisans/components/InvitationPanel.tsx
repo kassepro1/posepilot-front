@@ -13,10 +13,13 @@ import type { Invitation } from '../types'
 export function InvitationPanel({ invitation }: { invitation: Invitation }) {
   const [copyStatus, setCopyStatus] = useState('')
   const copy = () => {
-    navigator.clipboard.writeText(invitation.invitationCode).then(
-      () => { setCopyStatus('Code copié.') },
-      () => { setCopyStatus('Copie impossible : sélectionnez le code pour le copier.') },
-    )
+    const failed = () => { setCopyStatus('Copie impossible : sélectionnez le code pour le copier.') }
+    try {
+      // `navigator.clipboard` n'existe qu'en contexte sécurisé (HTTPS ou localhost) : absent, l'appel lève.
+      navigator.clipboard.writeText(invitation.invitationCode).then(() => { setCopyStatus('Code copié.') }, failed)
+    } catch {
+      failed()
+    }
   }
 
   return (

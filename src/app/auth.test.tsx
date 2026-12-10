@@ -70,6 +70,39 @@ describe('Connexion', () => {
       expect(safeReturnTo(hostile)).toBe('/interventions')
     }
   })
+
+  it('AC-34 — returnTo : un caractère de contrôle (retiré par l’analyseur d’URL du navigateur) ne mène pas hors du site', () => {
+    // « /\t/evil.example » devient « //evil.example » une fois tabulation et saut de ligne retirés.
+    const hostile = ['/\t/evil.example', '/\n/evil.example', '/\r/evil.example', '/\u0000/x', '/\u007f/x', decodeURIComponent('/%09/evil.example'), decodeURIComponent('/%0A/evil.example')]
+    for (const value of hostile) {
+      expect(safeReturnTo(value)).toBe('/interventions')
+    }
+    // Résolu sur l'origine : /login et /auth refusés sur le chemin résolu ; chemin, recherche et ancre gardés.
+    expect(safeReturnTo('/x/../login')).toBe('/interventions')
+    expect(safeReturnTo('/x/../auth/callback')).toBe('/interventions')
+    expect(safeReturnTo('/interventions/3?q=a#h')).toBe('/interventions/3?q=a#h')
+  })
+
+  it('AC-34 — le retour de Keycloak remplace /auth/callback?code=… dans l’historique (le code ne s’y garde pas)', async () => {
+    vi.mocked(userManager.signinCallback).mockResolvedValueOnce({ access_token: 'fresh-token', state: '/interventions/3' })
+    mockApi({ 'GET /api/v1/interventions/3': detail })
+    const { router } = renderAt('/auth/callback?code=abc&state=xyz', { session: null })
+
+    await screen.findByRole('heading', { name: 'INT-2026-0003' })
+    expect(router.state.historyAction).toBe('REPLACE')
+    // Retour arrière : plus de /auth/callback à rejouer, l'historique n'a qu'une entrée.
+    await router.navigate(-1)
+    expect(router.state.location.pathname).toBe('/interventions/3')
+  })
+
+  it('AC-34 — un retour en erreur remplace aussi /auth/callback dans l’historique', async () => {
+    vi.mocked(userManager.signinCallback).mockRejectedValueOnce(new Error('x'))
+    mockApi({})
+    const { router } = renderAt('/auth/callback?error=access_denied', { session: null })
+
+    await screen.findByText('La connexion a échoué.')
+    expect(router.state.historyAction).toBe('REPLACE')
+  })
 })
 
 describe('Session expirée', () => {

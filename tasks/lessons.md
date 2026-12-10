@@ -328,3 +328,14 @@ des tests du back : la ligne de commande du shell qui lançait la boucle contena
 recouper avec `docker ps` ; une attente qui dure se vérifie à la main avant d'être crue.
 
 **Vérifier** : `ps aux | grep '[s]urefirebooter'` vide pendant que la boucle tourne encore = boucle fausse.
+
+## L28 — Une liste blanche d'URL lit la chaîne que le navigateur lira, pas la chaîne reçue (2026-12-10)
+
+**Constat** : revue de sécurité. `safeReturnTo` refusait `//evil.example` par motif sur la chaîne reçue, mais laissait passer
+`/\t/evil.example` : l'analyseur d'URL du navigateur retire tabulations et sauts de ligne, et navigue vers `//evil.example`.
+Même revue : `redirect()` dans un loader **ajoute** une entrée d'historique ; `/auth/callback?code=…` restait derrière « Retour ».
+
+**Règle** : refuser tout caractère de contrôle, puis résoudre (`new URL(value, origin)`), exiger la même origine et appliquer
+les refus sur le `pathname` résolu ; rendre `pathname + search + hash`. Un retour d'authentification part par `replace()`.
+
+**Vérifier** : `auth.test.tsx` (AC-34 : caractères de contrôle, `%09` décodé, `historyAction` `REPLACE`).

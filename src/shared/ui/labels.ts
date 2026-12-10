@@ -83,15 +83,6 @@ export const ARTISAN_ACTION_LABELS: Record<ArtisanAction, string> = {
 /** « Soumettre » vu de l'espace intervenant (même action, à la première personne). */
 export const SUBMIT_OWN_LABEL = 'Soumettre mon dossier'
 
-/**
- * Pièces proposées à la saisie selon le type d'engagement : présentation seulement (plan 006 §2).
- * Ce qui manque vient de `missingRequirements` ; l'API accepte ou refuse chaque pièce.
- */
-export const DOCUMENT_TYPES_BY_ENGAGEMENT: Record<EngagementType, DocumentType[]> = {
-  SELF_EMPLOYED: ['DECENNIAL_INSURANCE', 'PROFESSIONAL_LIABILITY', 'KBIS', 'INSEE_NOTICE'],
-  EMPLOYEE: ['EMPLOYMENT_CONTRACT'],
-}
-
 // Spec 007 : devis.
 
 export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
@@ -178,3 +169,11 @@ export const SCHEDULED_THIS_WEEK_LABEL = 'Rendez-vous cette semaine'
 
 /** « 3 / 10 demi-journées » : les deux nombres reçus, jamais un taux. */
 export const workloadLabel = (occupied: number, available: number) => `${String(occupied)} / ${String(available)} demi-journées`
+
+/**
+ * Titre d'un refus de l'API par son `code` (contrat §4), au-dessus du `detail` affiché tel quel. Seuls les codes
+ * qui demandent un titre propre y figurent ; les autres n'affichent que leur `detail`.
+ */
+export const PROBLEM_CODE_LABELS = {
+  UNAVAILABILITY_LIMIT_REACHED: 'Nombre maximal d’absences atteint',
+} as const

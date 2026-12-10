@@ -184,6 +184,19 @@ describe('Code d’invitation', () => {
     expect(within(panel).getByRole('status')).toHaveTextContent('Code copié.')
   })
 
+  it('AC-51 — sans presse-papiers (HTTP hors localhost : navigator.clipboard absent), « Copier le code » ne lève rien et invite à sélectionner le code', async () => {
+    mockApi({ [PROFILE]: invited, [INVITE]: json(invitation, 201) })
+    const { user } = renderAt('/artisans/1')
+    await user.click(await screen.findByRole('button', { name: 'Générer un code d’invitation' }))
+    const panel = await screen.findByRole('region', { name: 'Code d’invitation' })
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+
+    await user.click(within(panel).getByRole('button', { name: 'Copier le code' }))
+
+    expect(within(panel).getByRole('status')).toHaveTextContent('Copie impossible : sélectionnez le code pour le copier.')
+    expect(within(panel).getByText(invitation.invitationCode)).toBeInTheDocument()
+  })
+
   it('AC-51 — le code n’est écrit ni dans un stockage, ni dans l’URL, ni dans un cache ; quitter la page le fait disparaître', async () => {
     mockApi({ [PROFILE]: invited, [INVITE]: json(invitation, 201), 'GET /api/v1/artisans': [invited] })
     const { user, router, queryClient } = renderAt('/artisans/1')

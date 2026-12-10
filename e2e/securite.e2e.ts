@@ -117,14 +117,24 @@ test('E2E 5 — AC-40 : déconnexion → session Keycloak fermée, retour arriè
   await page.waitForURL((url) => url.origin !== KEYCLOAK && url.pathname === '/login')
   await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible()
 
+  // Historique : [app /login] → [Keycloak, autorisation] → [/interventions, qui a remplacé /auth/callback?code=…]
+  // → remplacée par la déconnexion Keycloak, qui ramène sur [/login]. Le retour arrière tombe donc sur l'autorisation
+  // Keycloak, jamais sur /auth/callback (un code déjà consommé qu'on rejouerait).
+  const visited: string[] = []
+  page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) visited.push(frame.url()) })
   await page.goBack()
+  await page.waitForURL(`${KEYCLOAK}/realms/posepilot/protocol/openid-connect/auth?**`)
+  // La session Keycloak est fermée : le mot de passe est redemandé (pas de retour silencieux), et rien de l'application.
+  await expect(page.locator('#password')).toBeVisible()
+  await expect(page.locator('#password')).toHaveValue('')
+  await expect(page.getByText('INT-2026-0001')).toHaveCount(0)
+  expect(visited.filter((url) => new URL(url).pathname.startsWith('/auth/callback'))).toEqual([])
+
+  // En avant : la page de connexion de l'application, sans donnée.
+  await page.goForward()
+  await page.waitForURL((url) => url.origin !== KEYCLOAK && url.pathname === '/login')
   await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible()
   await expect(page.getByText('INT-2026-0001')).toHaveCount(0)
-
-  // La session Keycloak est fermée : se reconnecter redemande le mot de passe (pas de retour silencieux).
-  await page.getByRole('button', { name: 'Se connecter' }).click()
-  await page.waitForURL(`${KEYCLOAK}/**`)
-  await expect(page.locator('#password')).toBeVisible()
 })
 
 test('E2E 6 — AC-41, AC-82 : parcours complet sans erreur ni violation CSP ; nonce présent, scripts chargés avec SRI', async ({ page, baseURL }) => {
@@ -171,11 +181,18 @@ test('E2E 7 — AC-81 : une rafale d’écritures sature nginx ; le detail du 42
   const holds: number[] = []
   page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith('/holds')) holds.push(r.status()) })
   // Rafale d'écritures depuis la même adresse (zone api_write : 5 r/s, rafale 10), entretenue pendant la pose du hold.
-  const burst = { on: true }
-  const flood = (async () => {
-    while (burst.on) await Promise.all(Array.from({ length: 15 }, () => page.request.post('/api/v1/csp-reports', { data: {}, failOnStatusCode: false })))
-  })()
-  await page.waitForTimeout(300)
+  // Continue, sans lots : 8 envois indépendants qui s'enchaînent chacun sans attendre les autres. Avec des lots
+  // (`Promise.all` puis le suivant), le jeton se reconstituait pendant l'attente du lot le plus lent et le hold passait.
+  const burst = { on: true, limited: false }
+  const sender = async () => {
+    while (burst.on) {
+      const response = await page.request.post('/api/v1/csp-reports', { data: {}, failOnStatusCode: false })
+      if (response.status() === 429) burst.limited = true
+    }
+  }
+  const flood = Promise.all(Array.from({ length: 8 }, sender))
+  // Sonde : nginx répond déjà 429 au moment où le hold part.
+  await expect.poll(() => burst.limited, { timeout: 10_000 }).toBe(true)
   await page.getByLabel('Artisan disponible').selectOption({ label: 'Bains Moreau' })
 
   await expect(page.getByRole('alert')).toHaveText(RATE_LIMITED)

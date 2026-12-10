@@ -172,7 +172,8 @@ cochée échappe à ce contrôle ; il n'échappe ni à la revue ni à la défini
 Couvert désormais par une spec : création d'une intervention (005), authentification (004).
 
 - Téléversement des pièces d'onboarding (demande une spec des deux côtés, décision D14).
-- Origine de Keycloak et CSP réglées à l'exécution (gabarit nginx + `envsubst`, `/config.json`).
+- Origine de Keycloak et CSP réglées **à l'exécution** (`/config.json`) : depuis la revue du 2026-12-10, `connect-src`
+  est déjà dérivé de `VITE_OIDC_AUTHORITY` **à la construction** (`scripts/nginx-conf.mjs`), même valeur que le bundle.
 - Aperçu des totaux d'un devis avant enregistrement (demanderait un endpoint de simulation
   côté API : jamais un calcul local).
 - Notifications en temps réel (SSE) ; « tout marquer comme lu ».
@@ -181,6 +182,15 @@ Couvert désormais par une spec : création d'une intervention (005), authentifi
 - Compte à rebours et renouvellement d'un hold, si 5 minutes se révèlent trop courtes.
 - Tests de bout en bout (Playwright) contre le `docker compose` complet, Keycloak compris.
 - Mode sombre.
+
+## Suites à donner (revue de sécurité du 2026-12-10)
+
+- [ ] **« Mes rendez-vous » cache une intervention `IN_PROGRESS` de la veille** : l'écran envoie `dateFrom` = aujourd'hui,
+  donc une intervention démarrée hier et pas encore terminée disparaît de la liste de l'intervenant. Demande une
+  **décision de contrat** (filtre « non terminées » côté API, ou `dateFrom` facultatif pour `IN_PROGRESS`) : ne pas
+  contourner dans le front (aucune logique métier ici), ne pas changer le contrat depuis ce dépôt.
+- [ ] Déploiement hors démo : TLS devant nginx, puis `set_real_ip_from` sur l'adresse du proxy seul (AGENTS.md §4 septies,
+  ligne « limite de déploiement »).
 
 ## Revue
 

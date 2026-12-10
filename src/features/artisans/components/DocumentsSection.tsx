@@ -10,12 +10,12 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useState, type SubmitEvent } from 'react'
 import { ApiError } from '../../../shared/api/ApiError'
-import type { DocumentType } from '../../../shared/api/types'
+import { DOCUMENT_TYPES } from '../../../shared/api/types'
 import { Absent } from '../../../shared/ui/Absent'
 import { EmptyState } from '../../../shared/ui/EmptyState'
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage'
 import { formatDate } from '../../../shared/ui/format'
-import { DOCUMENT_TYPE_LABELS, DOCUMENT_TYPES_BY_ENGAGEMENT, REQUIREMENT_LABELS } from '../../../shared/ui/labels'
+import { DOCUMENT_TYPE_LABELS, REQUIREMENT_LABELS } from '../../../shared/ui/labels'
 import { StaleVersionNotice } from '../../../shared/ui/StaleVersionNotice'
 import { isStaleVersion, STALE_PROFILE, useReloadArtisanProfile, useRemoveDocument, useSaveDocument } from '../api'
 import { localToday } from '../../../shared/ui/today'
@@ -102,7 +102,7 @@ export function DocumentsSection({ id, profile, busy }: Props) {
   )
 }
 
-/** Déclarer (ou remplacer) une pièce : type proposé selon le type d'engagement (présentation, plan §2). */
+/** Déclarer (ou remplacer) une pièce : tous les types du contrat ; `missingRequirements` dit ce qui manque, l'API accepte ou refuse. */
 function DocumentForm({ id, profile, busy }: Props) {
   const [form, setForm] = useState(EMPTY)
   const [errors, setErrors] = useState<DocumentErrors>({})
@@ -151,7 +151,7 @@ function DocumentForm({ id, profile, busy }: Props) {
       <Box sx={{ display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) auto' } }}>
         <TextField {...fieldProps('type')} select label="Type de pièce" slotProps={{ htmlInput: { required: true } }}>
           <option value="">Choisir une pièce</option>
-          {DOCUMENT_TYPES_BY_ENGAGEMENT[profile.engagementType].map((type: DocumentType) => (
+          {DOCUMENT_TYPES.map((type) => (
             <option key={type} value={type}>{DOCUMENT_TYPE_LABELS[type]}</option>
           ))}
         </TextField>

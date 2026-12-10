@@ -117,6 +117,35 @@ describe('Détail d’une intervention', () => {
     expect(api.to(DETAIL)).toHaveLength(2)
   })
 
+  for (const [label, to] of [['Annuler l’intervention', 'CANCELLED'], ['Déplanifier', 'TO_SCHEDULE']] as const) {
+    it(`AC-07 — « ${label} » demande une confirmation dans la page : le premier clic n’appelle pas E3, « Confirmer » l’appelle une fois`, async () => {
+      const api = mockApi({ [DETAIL]: detail, [TRANSITIONS]: never })
+      const { user } = renderAt('/interventions/3', { clickThroughDisabled: true })
+
+      await user.click(await screen.findByRole('button', { name: label }))
+      await pause(20)
+      expect(api.to(TRANSITIONS)).toHaveLength(0)
+      const confirmation = screen.getByRole('region', { name: new RegExp(`^Confirmer : ${label}`) })
+
+      await user.dblClick(within(confirmation).getByRole('button', { name: 'Confirmer' }))
+      await pause(20)
+
+      expect(api.to(TRANSITIONS).map((c) => c.body)).toEqual([{ to, version: 4 }])
+    })
+
+    it(`AC-07 — « ${label} » puis « Retour » : aucun appel, la confirmation disparaît`, async () => {
+      const api = mockApi({ [DETAIL]: detail })
+      const { user } = renderAt('/interventions/3')
+
+      await user.click(await screen.findByRole('button', { name: label }))
+      await user.click(screen.getByRole('button', { name: 'Retour' }))
+      await pause(20)
+
+      expect(api.to(TRANSITIONS)).toHaveLength(0)
+      expect(screen.queryByRole('region', { name: /^Confirmer :/ })).not.toBeInTheDocument()
+    })
+  }
+
   it('AC-07 — un 409 affiche son detail et l’écran reste utilisable', async () => {
     const refusal = problem(409, 'TRANSITION_NOT_ALLOWED', 'Transition de SCHEDULED vers DONE refusée.', '/api/v1/interventions/3/transitions')
     mockApi({ [DETAIL]: detail, [TRANSITIONS]: json(refusal, 409) })
@@ -357,6 +386,30 @@ describe('Détail d’une intervention', () => {
     await user.click(screen.getByRole('link', { name: '← Interventions' }))
 
     await waitFor(() => { expect(api.to(RELEASE)).toHaveLength(1) })
+  })
+
+  it('AC-20 — fermer l’onglet (pagehide) avec un hold posé le libère une seule fois, démontage compris', async () => {
+    const api = mockApi(formRoutes)
+    const { user } = await openScheduleForm()
+    await choose(user)
+    await screen.findByText(/^Créneau réservé/)
+
+    window.dispatchEvent(new Event('pagehide'))
+
+    await waitFor(() => { expect(api.to(RELEASE)).toHaveLength(1) })
+    await user.click(screen.getByRole('button', { name: 'Fermer' }))
+    await pause(50)
+    expect(api.to(RELEASE)).toHaveLength(1)
+  })
+
+  it('AC-20 — après démontage du formulaire, l’écouteur pagehide est retiré', async () => {
+    const remove = vi.spyOn(window, 'removeEventListener')
+    mockApi(formRoutes)
+    const { user } = await openScheduleForm()
+    await user.click(screen.getByRole('button', { name: 'Fermer' }))
+
+    expect(remove).toHaveBeenCalledWith('pagehide', expect.any(Function))
+    remove.mockRestore()
   })
 
   it('AC-21 — hold refusé (SLOT_HELD) : detail en alerte, artisan vidé, available-artisans redemandé', async () => {
@@ -626,7 +679,7 @@ describe('Détail d’une intervention', () => {
     expect(within(screen.getByRole('main')).queryAllByRole('button')).toEqual([])
   })
 
-  it('AC-62 — schedulable false alors que SCHEDULED est permis : ni « Planifier » ni formulaire, et le motif est affiché', async () => {
+  it('AC-62 — schedulable false alors que SCHEDULED est permis : ni « Planifier » ni formulaire, et une mention neutre (le front ne devine pas le motif)', async () => {
     const api = mockApi({ [DETAIL]: { ...toSchedule, schedulable: false, quote: { id: 9, number: 'DEV-2026-0009', status: 'SENT' } } })
     renderAt('/interventions/3')
     await screen.findByRole('heading', { level: 1 })
@@ -634,8 +687,17 @@ describe('Détail d’une intervention', () => {
     expect(screen.queryByRole('button', { name: 'Planifier' })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Planifier l’intervention' })).not.toBeInTheDocument()
     expect(actionButtons().map((b) => b.textContent)).toEqual(['Annuler l’intervention'])
-    expect(screen.getByText('Planification indisponible : elle demande un devis accepté par le client.')).toBeInTheDocument()
+    expect(screen.getByText('Planification indisponible pour le moment.')).toBeInTheDocument()
+    expect(screen.queryByText(/devis accepté/)).not.toBeInTheDocument()
     expect(api.to(AVAILABLE)).toHaveLength(0)
+  })
+
+  it('AC-62 — le bloc « Devis » ne déduit aucun motif de `schedulable` (le motif n’est pas dans la réponse de l’API)', () => {
+    const sources = import.meta.glob('/src/features/interventions/**/*.tsx', { query: '?raw', import: 'default', eager: true })
+    for (const [file, source] of Object.entries(sources)) {
+      if (file.endsWith('.test.tsx')) continue
+      expect(source, file).not.toMatch(/devis accepté/)
+    }
   })
 
   it('AC-62 — schedulable true : « Planifier » proposé, sans motif d’indisponibilité', async () => {

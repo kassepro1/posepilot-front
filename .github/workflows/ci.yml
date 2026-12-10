@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Une faille publiée après le dernier push doit se voir sans attendre un commit : audit hebdomadaire (lundi 6 h UTC).
+  schedule:
+    - cron: '0 6 * * 1'
 
 permissions:
   contents: read
@@ -13,8 +16,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Planifié : seul l'audit des dépendances tourne (les autres jobs dépendent de harness et gitleaks, sautés).
+  audit:
+    name: Audit des dépendances (hebdomadaire)
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+
   harness:
     name: Harnais (specs, AC, liens)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -31,6 +49,7 @@ jobs:
 
   gitleaks:
     name: Secrets (gitleaks)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

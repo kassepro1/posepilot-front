@@ -13,6 +13,11 @@ import { InterventionQuote } from '../components/InterventionQuote'
 import { ScheduleForm } from '../components/ScheduleForm'
 import { StaleVersionNotice } from '../../../shared/ui/StaleVersionNotice'
 import { StatusActions } from '../components/StatusActions'
+import { TransitionConfirm } from '../components/TransitionConfirm'
+import type { InterventionStatus } from '../../../shared/api/types'
+
+/** Transitions qui défont un travail (déplanifier) ou ferment le dossier (annuler) : confirmées dans la page avant E3. */
+const CONFIRMED_TRANSITIONS: readonly InterventionStatus[] = ['TO_SCHEDULE', 'CANCELLED']
 
 export function InterventionDetailPage() {
   const { id = '' } = useParams()
@@ -22,6 +27,7 @@ export function InterventionDetailPage() {
   const busy = useInterventionBusy(id)
   const reload = useReloadIntervention(id)
   const [scheduleOpen, setScheduleOpen] = useState(false)
+  const [confirming, setConfirming] = useState<InterventionStatus | null>(null)
   // Affichage seulement (plan 005 §3) : même table que le menu, l'API décide des droits.
   const navigation = useNavigation()
   const customerLink = navigation.some((item) => item.to === '/customers')
@@ -36,6 +42,14 @@ export function InterventionDetailPage() {
   // de lui-même après une planification réussie (ou toute autre transition).
   const transitions = data.allowedTransitions.filter((to) => to !== 'SCHEDULED' || data.schedulable)
   const scheduling = scheduleOpen && data.schedulable
+  // Dérivé de la réponse (leçon L3) : une transition retirée par l'API ferme sa confirmation.
+  const confirmation = confirming !== null && data.allowedTransitions.includes(confirming) ? confirming : null
+  const transition = (to: InterventionStatus) => {
+    if (busy) return // anti double soumission : Entrée ou double-clic avant le rendu
+    setScheduleOpen(false)
+    setConfirming(null)
+    changeStatus.mutate({ to, version: data.version })
+  }
 
   return (
     <Page>
@@ -46,9 +60,9 @@ export function InterventionDetailPage() {
           busy={busy}
           scheduleOpen={scheduling}
           onTransition={(to) => {
-            if (busy) return // anti double soumission : Entrée ou double-clic avant le rendu
-            setScheduleOpen(false)
-            changeStatus.mutate({ to, version: data.version })
+            if (busy) return
+            if (CONFIRMED_TRANSITIONS.includes(to)) setConfirming(to)
+            else transition(to)
           }}
           onOpenSchedule={() => { setScheduleOpen(true) }}
         />
@@ -57,6 +71,15 @@ export function InterventionDetailPage() {
         <StaleVersionNotice onReload={() => { changeStatus.reset(); void reload() }}>L’intervention a été modifiée entre-temps.</StaleVersionNotice>
       ) : (
         changeStatus.isError && <ErrorMessage error={changeStatus.error} />
+      )}
+      {confirmation !== null && (
+        <TransitionConfirm
+          to={confirmation}
+          reference={data.reference}
+          busy={busy}
+          onConfirm={() => { transition(confirmation) }}
+          onCancel={() => { setConfirming(null) }}
+        />
       )}
       {scheduling && <ScheduleForm interventionId={id} version={data.version} onClose={() => { setScheduleOpen(false) }} />}
       <InterventionInfo intervention={data} customerLink={customerLink} />
